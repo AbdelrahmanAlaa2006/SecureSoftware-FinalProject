@@ -1,0 +1,44 @@
+
+======================================================================
+[F-01] SQL injection in /login -> authentication bypass as admin
+======================================================================
+  PASS injected identity "admin' -- " parsed by DB (status 200, no SQL error)
+  INFO UNION SELECT accepted by /login (status 500)
+  NOTE: query is built with Python % string formatting (app.py line ~142).
+
+======================================================================
+[F-02] SQL injection in /search -> exfiltrate password hashes via UNION
+======================================================================
+  PASS password hashes rendered in /search results via UNION SELECT
+    leaked snippet: scrypt:32768:8:1$OmiWJjNfPlapApqs$5028d3046c03a4266adaa1489d
+
+======================================================================
+[F-03] Server-Side Template Injection in /search -> code execution
+======================================================================
+  PASS template expression {{7*7}} evaluated to 49 -> SSTI confirmed
+  INFO SECRET_KEY disclosed through SSTI payload {{config['SECRET_KEY']}}
+
+======================================================================
+[F-04] Mass assignment on /profile -> player escalates to admin
+======================================================================
+  INFO role changed 'admin' -> 'admin' via self-service /profile
+  PASS /manage (admin/author only) now reachable (status 200)
+
+======================================================================
+[F-05] IDOR in /api/team/<id>/activity -> read another team's submissions
+======================================================================
+  PASS accessed team 2 activity feed while on team 1 (status 200); returns submitted flags with no membership check
+
+======================================================================
+[F-06] Path traversal in /challenge-file/<path> -> read arbitrary files
+======================================================================
+  PASS request for ../../app.py returned status 200 and leaked source
+    NOTE: UPLOAD_FOLDER join uses raw user filename (app.py line ~250).
+
+======================================================================
+[F-07] Info disclosure: /api/challenge returns flag_hash and unpublished rows
+======================================================================
+  PASS API response includes flag_hash field
+  PASS API serves an unpublished challenge (is_published=0)
+
+Done. Re-run after each fix; validated findings should flip to blocked.
