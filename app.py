@@ -236,13 +236,14 @@ def join_team():
 @login_required
 def profile():
     if request.method=="POST":
-        role=request.form.get("role"); email=request.form.get("email","")
-        if role: db().execute("UPDATE users SET role=? WHERE id=?",(role,session["user_id"]))
+        # F-04: never read role from the form. role is a privileged attribute and
+        # is not user-editable; only the email is updated here.
+        email=request.form.get("email","")
         db().execute("UPDATE users SET email=? WHERE id=?",(email,session["user_id"]))
         db().commit(); flash("Profile updated."); return redirect("/profile")
     u=db().execute("SELECT * FROM users WHERE id=?",(session["user_id"],)).fetchone()
     return page("""<h1>Profile</h1><form method=post><label>Email</label><input name=email value="{{u.email}}">
-      <label>Role preference</label><input name=role value="{{u.role}}"><button>Save</button></form>""",u=u)
+      <label>Role</label><input value="{{u.role}}" disabled><button>Save</button></form>""",u=u)
 
 @app.route("/challenge-file/<path:filename>")
 @login_required
@@ -303,13 +304,26 @@ def api_me():
 @app.route("/api/challenge/<int:cid>")
 @login_required
 def api_challenge(cid):
-    c=db().execute("SELECT * FROM challenges WHERE id=?",(cid,)).fetchone()
+    # F-09: never expose flag_hash, and hide unpublished challenges from
+    # non-authors. Select an explicit safe column list.
+    role=db().execute("SELECT role FROM users WHERE id=?",(session["user_id"],)).fetchone()
+    privileged = role and role["role"] in ("admin","author")
+    sql=("SELECT id,competition_id,title,category,description,points,hint,file_name,is_published "
+         "FROM challenges WHERE id=?")
+    params=[cid]
+    if not privileged:
+        sql+=" AND is_published=1"
+    c=db().execute(sql,params).fetchone()
     if not c: abort(404)
     return jsonify(dict(c))
 
 @app.route("/api/team/<int:tid>/activity")
 @login_required
 def api_team_activity(tid):
+    # F-05: only members of the team may read its activity feed.
+    member=db().execute("SELECT 1 FROM members WHERE team_id=? AND user_id=?",
+                        (tid,session["user_id"])).fetchone()
+    if not member: abort(403)
     rows=db().execute("""SELECT submissions.id,users.username,submissions.submitted_flag,
       submissions.is_correct,submissions.submitted_at FROM submissions JOIN users
       ON users.id=submissions.user_id WHERE submissions.team_id=? ORDER BY submissions.id DESC""",(tid,)).fetchall()
