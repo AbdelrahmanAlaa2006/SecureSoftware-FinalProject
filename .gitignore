@@ -7,3 +7,6 @@ instance/cyberrange.sqlite
 instance/*.sqlite
 .env
 security_agent/.cache/
+
+# scanner scratch
+security_reports/.*
