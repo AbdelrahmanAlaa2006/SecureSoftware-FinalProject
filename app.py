@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS challenges(id INTEGER PRIMARY KEY, competition_id INT
 CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, user_id INTEGER, team_id INTEGER,
  challenge_id INTEGER, submitted_flag TEXT, is_correct INTEGER, submitted_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS solves(id INTEGER PRIMARY KEY, team_id INTEGER, challenge_id INTEGER,
- points_awarded INTEGER, solved_at TEXT DEFAULT CURRENT_TIMESTAMP);
+ points_awarded INTEGER, solved_at TEXT DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE(team_id, challenge_id));
 CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY, author_id INTEGER, title TEXT, body TEXT);
 """
 
@@ -200,9 +201,12 @@ def submit(challenge_id):
     conn.execute("INSERT INTO submissions(user_id,team_id,challenge_id,submitted_flag,is_correct) VALUES(?,?,?,?,?)",
                  (session["user_id"],team["id"],challenge_id,flag[:250],int(correct)))
     if correct:
-        conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
-                     (team["id"],challenge_id,c["points"]))
-        flash("Correct flag! Points added.")
+        # F-10: the UNIQUE(team_id,challenge_id) constraint plus INSERT OR IGNORE
+        # makes scoring idempotent. Concurrent correct submissions collapse to a
+        # single solve row, so points are awarded exactly once per team.
+        cur=conn.execute("INSERT OR IGNORE INTO solves(team_id,challenge_id,points_awarded) VALUES(?,?,?)",
+                         (team["id"],challenge_id,c["points"]))
+        flash("Correct flag! Points added." if cur.rowcount else "Already solved by your team.")
     else: flash("Incorrect flag.")
     conn.commit()
     return redirect(f"/challenge/{challenge_id}")
