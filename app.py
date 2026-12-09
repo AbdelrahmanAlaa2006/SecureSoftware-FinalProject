@@ -255,10 +255,21 @@ def challenge_file(filename):
 @login_required
 def search():
     q=request.args.get("q","")
-    sql=f"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'"
-    rows=db().execute(sql).fetchall()
-    return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
-                "".join(f"<li><a href=/challenge/{r['id']}>{r['title']}</a></li>" for r in rows)+"</ul>")
+    # Parameterised query (F-02): keep the % wildcards inside the bound value so
+    # the user input can never alter the SQL structure.
+    like=f"%{q}%"
+    rows=db().execute(
+        "SELECT id,title,category,points FROM challenges WHERE title LIKE ? OR category LIKE ?",
+        (like, like),
+    ).fetchall()
+    # Pass q and rows as bound template context instead of concatenating them
+    # into the template source. Jinja auto-escapes them, which closes the SSTI
+    # (F-03) and the reflected XSS (F-08): {{q}} is rendered as text, not code.
+    return page(
+        "<h1>Search</h1><form><input name=q value='{{ q }}'><button>Search</button></form>"
+        "<ul>{% for r in rows %}<li><a href='/challenge/{{ r['id'] }}'>{{ r['title'] }}</a></li>{% endfor %}</ul>",
+        q=q, rows=rows,
+    )
 
 @app.route("/manage")
 @role_required("admin","author")
