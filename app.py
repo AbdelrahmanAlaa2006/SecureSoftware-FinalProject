@@ -1,8 +1,8 @@
 import os, sqlite3
 from functools import wraps
+from markupsafe import escape
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
-from markupsafe import escape
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
