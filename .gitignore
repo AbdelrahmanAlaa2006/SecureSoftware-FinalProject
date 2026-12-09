@@ -10,3 +10,7 @@ security_agent/.cache/
 
 # scanner scratch
 security_reports/.*
+
+# live generated agent reports (keep the sample-* ones)
+security_reports/security-review.md
+security_reports/security-review.json

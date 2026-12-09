@@ -1,0 +1,362 @@
+{
+  "schema": "cyberrange-security-agent/1.0",
+  "generated_at": "2026-12-09T23:06:49+00:00",
+  "scope": "4b825dc642cb6eb9a060e54bf8d69288fbee4904...a04ba4f (2 changed Python file(s))",
+  "meta": {
+    "base": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    "head": "a04ba4f",
+    "changed_files": [
+      "app.py",
+      "tests/test_smoke.py"
+    ],
+    "pr": null,
+    "repo": ""
+  },
+  "scanners": [
+    {
+      "name": "bandit",
+      "ran": true,
+      "ok": true,
+      "detail": "5 raw result(s)"
+    },
+    {
+      "name": "semgrep",
+      "ran": true,
+      "ok": true,
+      "detail": "0 raw result(s)"
+    },
+    {
+      "name": "pip-audit",
+      "ran": true,
+      "ok": true,
+      "detail": "13 vulnerable dependency finding(s)"
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "actionable_in_scope": 5,
+    "suppressed_false_positives": 0,
+    "by_severity": {
+      "high": 3,
+      "low": 2
+    }
+  },
+  "findings": [
+    {
+      "tool": "bandit",
+      "rule_id": "B608",
+      "title": "hardcoded_sql_expressions",
+      "file": "app.py",
+      "line_start": 142,
+      "line_end": 142,
+      "message": "Possible SQL injection vector through string-based query construction.",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Information Disclosure",
+        "Elevation of Privilege"
+      ],
+      "stride_reason": "User input is concatenated into a SQL statement, so an attacker can alter the query.",
+      "impact": "Database read/modify, authentication bypass, data exfiltration.",
+      "remediation": "Use parameterised queries / bound parameters; never build SQL by string formatting.",
+      "evidence": "        sql = \"SELECT * FROM users WHERE username = '%s' OR email = '%s'\" % (identity, identity)",
+      "on_changed_line": true,
+      "sources": [
+        "bandit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "string-built SQL confirmed in context",
+      "finding_id": "SA-b425f2",
+      "fingerprint": "b425f22b951b"
+    },
+    {
+      "tool": "bandit",
+      "rule_id": "B608",
+      "title": "hardcoded_sql_expressions",
+      "file": "app.py",
+      "line_start": 258,
+      "line_end": 258,
+      "message": "Possible SQL injection vector through string-based query construction.",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Information Disclosure",
+        "Elevation of Privilege"
+      ],
+      "stride_reason": "User input is concatenated into a SQL statement, so an attacker can alter the query.",
+      "impact": "Database read/modify, authentication bypass, data exfiltration.",
+      "remediation": "Use parameterised queries / bound parameters; never build SQL by string formatting.",
+      "evidence": "    sql=f\"SELECT id,title,category,points FROM challenges WHERE title LIKE '%{q}%' OR category LIKE '%{q}%'\"",
+      "on_changed_line": true,
+      "sources": [
+        "bandit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "string-built SQL confirmed in context",
+      "finding_id": "SA-a0ddba",
+      "fingerprint": "a0ddbab3d92e"
+    },
+    {
+      "tool": "bandit",
+      "rule_id": "B201",
+      "title": "flask_debug_true",
+      "file": "app.py",
+      "line_start": 320,
+      "line_end": 320,
+      "message": "A Flask app appears to be run with debug=True, which exposes the Werkzeug debugger and allows the execution of arbitrary code.",
+      "severity": "high",
+      "confidence": "medium",
+      "stride": [
+        "Information Disclosure",
+        "Elevation of Privilege"
+      ],
+      "stride_reason": "Debug mode exposes stack traces and the interactive debugger.",
+      "impact": "Internal disclosure and potential code execution.",
+      "remediation": "Disable debug in anything reachable by untrusted clients.",
+      "evidence": "    app.run(host=\"127.0.0.1\",port=5000,debug=True)",
+      "on_changed_line": true,
+      "sources": [
+        "bandit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "",
+      "finding_id": "SA-b5fb54",
+      "fingerprint": "b5fb540aeb30"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-1377",
+      "title": "Vulnerable dependency flask 3.1.0",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "In Flask 3.1.0, the way fallback key configuration was handled resulted in the last fallback key being used for signing, rather than the current signing key.  Signing is provided by the `itsdangerous` library. A list of keys can be passed, and it expects the last (top) key in the list to be the most recent key, and uses that for signing. Flask was incorrectly constructing that list in reverse, pas",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Tampering",
+        "Information Disclosure"
+      ],
+      "stride_reason": "A dependency has a known vulnerability.",
+      "impact": "Depends on the CVE; may enable RCE, DoS or disclosure.",
+      "remediation": "Upgrade flask to 3.1.1.",
+      "evidence": "flask==3.1.0",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-000206",
+      "fingerprint": "0002060d22c9"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-2151",
+      "title": "Vulnerable dependency flask 3.1.0",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "When the `session` object is accessed, Flask should set the `Vary: Cookie` header. This instructs caches not to cache the response, as it may contain information specific to a logged in user. This is handled in most cases, but some forms of access such as the Python `in` operator were overlooked.  The severity depends on the application's use of the session, and the cache's behavior regarding cook",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Repudiation"
+      ],
+      "stride_reason": "Security-relevant actions are not logged.",
+      "impact": "Abuse cannot be attributed or investigated.",
+      "remediation": "Upgrade flask to 3.1.3.",
+      "evidence": "flask==3.1.0",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-65db2a",
+      "fingerprint": "65db2a92e435"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-2046",
+      "title": "Vulnerable dependency werkzeug 3.1.3",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "Werkzeug's `safe_join` function allows path segments with Windows device names. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. `send_from_directory` uses `safe_join` to safely serve files at user-specified paths under a directory. If the application is running on Windows, and the requested path ends with a special d",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Information Disclosure"
+      ],
+      "stride_reason": "A user-controlled path is used to read/write files, allowing escape from the intended folder.",
+      "impact": "Disclosure or overwrite of arbitrary server files.",
+      "remediation": "Upgrade werkzeug to 3.1.4.",
+      "evidence": "werkzeug==3.1.3",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-561ed5",
+      "fingerprint": "561ed58cd185"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-2044",
+      "title": "Vulnerable dependency werkzeug 3.1.3",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "Werkzeug's `safe_join` function allows path segments with Windows device names that have file extensions or trailing spaces. On Windows, there are special device names such as `CON`, `AUX`, etc that are implicitly present and readable in every directory. Windows still accepts them with any file extension, such as `CON.txt`, or trailing spaces such as `CON `.  This was previously reported as https:",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Information Disclosure"
+      ],
+      "stride_reason": "A user-controlled path is used to read/write files, allowing escape from the intended folder.",
+      "impact": "Disclosure or overwrite of arbitrary server files.",
+      "remediation": "Upgrade werkzeug to 3.1.5.",
+      "evidence": "werkzeug==3.1.3",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-06b4b0",
+      "fingerprint": "06b4b05e7b88"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-2320",
+      "title": "Vulnerable dependency werkzeug 3.1.3",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "Werkzeug's `safe_join` function allows Windows device names as filenames if when preceded by other path segments.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact that `safe_join` accepts paths with multiple segments, such as `example/NUL`.  `send_from_directory` uses `safe_join` to ",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Information Disclosure"
+      ],
+      "stride_reason": "A user-controlled path is used to read/write files, allowing escape from the intended folder.",
+      "impact": "Disclosure or overwrite of arbitrary server files.",
+      "remediation": "Upgrade werkzeug to 3.1.6.",
+      "evidence": "werkzeug==3.1.3",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-be7ab9",
+      "fingerprint": "be7ab92a1348"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-4312",
+      "title": "Vulnerable dependency werkzeug 3.1.3",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "Werkzeug's `safe_join` function allows Windows device names as filenames when they have an empty ADS marker on NTFS.  This was previously reported as https://github.com/pallets/werkzeug/security/advisories/GHSA-hgf8-39gv-g3f2, but the added filtering failed to account for the fact Windows allows special device names with an empty ADS marker, such as `NUL:`.  `send_from_directory` uses `safe_join` ",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Information Disclosure"
+      ],
+      "stride_reason": "A user-controlled path is used to read/write files, allowing escape from the intended folder.",
+      "impact": "Disclosure or overwrite of arbitrary server files.",
+      "remediation": "Upgrade werkzeug to 3.1.9.",
+      "evidence": "werkzeug==3.1.3",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-83968a",
+      "fingerprint": "83968a0c9243"
+    },
+    {
+      "tool": "pip-audit",
+      "rule_id": "PYSEC-2026-1845",
+      "title": "Vulnerable dependency pytest 8.3.4",
+      "file": "requirements.txt",
+      "line_start": 0,
+      "line_end": 0,
+      "message": "pytest through 9.0.2 on UNIX relies on directories with the `/tmp/pytest-of-{user}` name pattern, which allows local users to cause a denial of service or possibly gain privileges.",
+      "severity": "high",
+      "confidence": "high",
+      "stride": [
+        "Denial of Service"
+      ],
+      "stride_reason": "No throttling allows unlimited attempts.",
+      "impact": "Brute force and resource exhaustion.",
+      "remediation": "Upgrade pytest to 9.0.3.",
+      "evidence": "pytest==8.3.4",
+      "on_changed_line": false,
+      "sources": [
+        "pip-audit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "outside the PR's changed lines \u2014 informational only",
+      "finding_id": "SA-57ca77",
+      "fingerprint": "57ca77cd5bd1"
+    },
+    {
+      "tool": "bandit",
+      "rule_id": "B106",
+      "title": "hardcoded_password_funcarg",
+      "file": "tests/test_smoke.py",
+      "line_start": 5,
+      "line_end": 5,
+      "message": "Possible hardcoded password: 'test-only-secret'",
+      "severity": "low",
+      "confidence": "low",
+      "stride": [
+        "Spoofing"
+      ],
+      "stride_reason": "A secret is hardcoded or weak, so anyone with the code can impersonate the service/user.",
+      "impact": "Session forgery, account takeover.",
+      "remediation": "Load secrets from the environment / a secrets manager; never commit them.",
+      "evidence": "    app.config.update(TESTING=True, SECRET_KEY='test-only-secret')",
+      "on_changed_line": true,
+      "sources": [
+        "bandit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "in test/fixture code where this pattern is expected",
+      "finding_id": "SA-9e57bd",
+      "fingerprint": "9e57bd6e6613"
+    },
+    {
+      "tool": "bandit",
+      "rule_id": "B101",
+      "title": "assert_used",
+      "file": "tests/test_smoke.py",
+      "line_start": 8,
+      "line_end": 8,
+      "message": "Use of assert detected. The enclosed code will be removed when compiling to optimised byte code.",
+      "severity": "low",
+      "confidence": "low",
+      "stride": [
+        "(low-risk / code quality)"
+      ],
+      "stride_reason": "Flagged by a scanner heuristic (e.g. assert use, non-crypto random); usually not a security defect in itself.",
+      "impact": "Low; depends on context.",
+      "remediation": "Review in context; often acceptable in tests/local code.",
+      "evidence": "    assert response.status_code == 200",
+      "on_changed_line": true,
+      "sources": [
+        "bandit"
+      ],
+      "status": "needs-review",
+      "fp_reason": "in test/fixture code where this pattern is expected",
+      "finding_id": "SA-0d09ae",
+      "fingerprint": "0d09ae1ec02f"
+    }
+  ]
+}
