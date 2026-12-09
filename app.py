@@ -2,6 +2,7 @@ import os, sqlite3
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from markupsafe import escape
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
@@ -162,8 +163,10 @@ def dashboard():
     comps=db().execute("SELECT * FROM competitions ORDER BY id DESC").fetchall()
     anns=db().execute("SELECT announcements.*,users.username author FROM announcements JOIN users ON users.id=announcements.author_id ORDER BY id DESC").fetchall()
     body="<h1>CyberRange Operations Hub</h1><p>Welcome, "+str(session.get("user_id"))+"</p>"
-    for c in comps: body+=f"<div class=card><h2>{c['name']}</h2><p>{c['description']}</p><a href=/competition/{c['id']}>Open competition</a> <a href=/leaderboard/{c['id']}>Leaderboard</a></div>"
-    for a in anns: body+=f"<div class=card><h3>{a['title']}</h3><div>{a['body']}</div><small>By {a['author']}</small></div>"
+    # F-08: escape all DB-sourced text before inserting it into the HTML, so
+    # stored author/admin content cannot inject <script> into viewers' pages.
+    for c in comps: body+=f"<div class=card><h2>{escape(c['name'])}</h2><p>{escape(c['description'])}</p><a href=/competition/{c['id']}>Open competition</a> <a href=/leaderboard/{c['id']}>Leaderboard</a></div>"
+    for a in anns: body+=f"<div class=card><h3>{escape(a['title'])}</h3><div>{escape(a['body'])}</div><small>By {escape(a['author'])}</small></div>"
     return page(body)
 
 @app.route("/competition/<int:cid>")
@@ -183,7 +186,7 @@ def challenge(challenge_id):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
     if not c: abort(404)
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
-      <div class=card>{{c.description|safe}}</div>
+      <div class=card>{{c.description}}</div>
       <details><summary>Hint</summary><p>{{c.hint}}</p></details>
       {% if c.file_name %}<a href="/challenge-file/{{c.file_name}}">Download challenge file</a>{% endif %}
       <form method=post action="/submit/{{c.id}}"><label>Flag</label><input name=flag><button>Submit flag</button></form>""", c=c)
