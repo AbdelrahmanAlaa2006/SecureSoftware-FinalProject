@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+# Put the repository root on sys.path so `pytest` (console script) can import
+# `security_agent` and `tests.conftest`, matching how CI invokes pytest.
+pythonpath = ["."]
+testpaths = ["tests"]
