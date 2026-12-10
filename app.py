@@ -10,18 +10,76 @@ app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "instance", "uploads")
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 LAYOUT = """
-<!doctype html><html><head><title>CyberRange CTF</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>CyberRange CTF</title>
 <style>
-body{background:#101722;color:#e8eef7;font:16px Arial;margin:35px auto;max-width:1000px;padding:0 20px}
-a{color:#65d6c5;margin-right:12px} input,textarea,select{display:block;margin:8px 0 16px;padding:10px;width:95%;background:#172333;color:white;border:1px solid #52647b}
-button{padding:10px 16px;background:#55cdbb;border:0;border-radius:5px;cursor:pointer}
-.card{background:#1b293a;border:1px solid #30445c;padding:18px;border-radius:10px;margin:12px 0}
-small,.muted{color:#a9b7c8}.flash{background:#493c22;padding:10px;margin:10px 0}
-table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #34475e;text-align:left}
+@font-face{font-family:'Outfit';font-weight:500;src:url(/static/fonts/Outfit-500.ttf)}
+@font-face{font-family:'Outfit';font-weight:600;src:url(/static/fonts/Outfit-600.ttf)}
+@font-face{font-family:'Outfit';font-weight:700;src:url(/static/fonts/Outfit-700.ttf)}
+@font-face{font-family:'Outfit';font-weight:800;src:url(/static/fonts/Outfit-800.ttf)}
+:root{--paper:#f5f3ee;--ink:#191714;--soft:#3f3a32;--muted:#736c60;--line:#dcd7cc;
+ --accent:#175e54;--accent-dark:#0f463e;--accent-2:#9fd0c7;--gold:#a8841f;--gold-b:#f5c84c;--panel:#142a25}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.6 'Outfit','Segoe UI',system-ui,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.topbar{background:var(--panel);border-bottom:3px solid var(--gold-b)}
+.topbar .in{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;font-size:20px}
+.brand b{color:var(--gold-b)}.brand:hover{text-decoration:none}
+.links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.links a{color:#d7e7e2;padding:7px 13px;border-radius:8px;font-weight:600;font-size:15px}
+.links a:hover{background:rgba(159,208,199,.14);text-decoration:none}
+.links a.on{background:rgba(159,208,199,.2);color:#fff}
+.links a.out{border:1px solid rgba(245,200,76,.55);color:var(--gold-b)}
+main{max-width:1040px;margin:34px auto;padding:0 20px}
+h1{font-size:30px;font-weight:800;margin:0 0 20px;line-height:1.25}
+h1::after{content:"";display:block;width:56px;height:3px;border-radius:2px;background:var(--gold-b);margin-top:10px}
+h2,h3{color:var(--accent);font-weight:700;margin:0 0 6px}
+p{color:var(--soft);margin:6px 0}
+small,.muted{color:var(--muted)}
+.card,details,main>form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:14px 0;
+ box-shadow:0 1px 2px rgba(25,23,20,.05)}
+main>form{max-width:520px}
+.card a{display:inline-block;margin:8px 8px 0 0;padding:7px 15px;border-radius:999px;background:#e6f1ee;font-weight:600;font-size:14px}
+.card a:hover{background:var(--accent);color:#fff;text-decoration:none}
+summary{cursor:pointer;font-weight:700;color:var(--accent)}
+label{display:block;font-weight:600;font-size:14px;color:var(--soft);margin-top:6px}
+input,textarea,select{display:block;width:100%;margin:6px 0 14px;padding:11px 13px;font:inherit;color:var(--ink);
+ background:#fbfaf7;border:1px solid var(--line);border-radius:10px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(23,94,84,.15)}
+button{font:inherit;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:10px;padding:11px 22px;cursor:pointer}
+button:hover{background:var(--accent-dark)}
+.flash{background:#fbf3dc;border:1px solid #ecd9a0;color:#5c4610;padding:12px 16px;border-radius:10px;margin:0 0 16px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{background:var(--accent);color:#eafaf5;text-align:left;padding:12px 16px;font-weight:700}
+td{padding:12px 16px;border-top:1px solid var(--line)}
+tr:nth-child(odd) td{background:#faf8f3}
+ul{list-style:none;padding:0}
+li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 16px;margin:8px 0}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 34px}
 </style></head><body>
-<nav><a href="/dashboard">CyberRange</a><a href="/profile">Profile</a><a href="/logout">Logout</a></nav>
+<header class="topbar"><div class="in">
+<a class="brand" href="/dashboard"><svg width="24" height="28" viewBox="0 0 34 40" aria-hidden="true">
+<path d="M17 1 L32 7 V19 C32 30 25 36 17 39 C9 36 2 30 2 19 V7 Z" fill="none" stroke="#f5c84c" stroke-width="2.4"/>
+<circle cx="17" cy="17" r="4.3" fill="none" stroke="#9fd0c7" stroke-width="2.4"/>
+<rect x="15.3" y="19" width="3.4" height="8" rx="1.3" fill="#9fd0c7"/></svg><span>Cyber<b>Range</b></span></a>
+<nav class="links">
+{% if session.get('user_id') %}
+<a href="/dashboard" class="{{ 'on' if request.path.startswith('/dashboard') }}">Dashboard</a>
+<a href="/search" class="{{ 'on' if request.path.startswith('/search') }}">Search</a>
+{% if session.get('role') in ('admin','author') %}<a href="/manage" class="{{ 'on' if request.path.startswith('/manage') }}">Manage</a>{% endif %}
+<a href="/profile" class="{{ 'on' if request.path.startswith('/profile') }}">Profile</a>
+<a href="/logout" class="out">Logout</a>
+{% else %}
+<a href="/login" class="{{ 'on' if request.path.startswith('/login') }}">Sign in</a>
+<a href="/register" class="{{ 'on' if request.path.startswith('/register') }}">Register</a>
+{% endif %}
+</nav></div></header>
+<main>
 {% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}
+</main>
+<footer>CyberRange CTF · local training build</footer>
 </body></html>
 """
 
