@@ -138,9 +138,12 @@ def login():
     if request.method=="POST":
         identity=request.form.get("identity","").strip()
         password=request.form.get("password","")
-        # Search by username or email.
-        sql = "SELECT * FROM users WHERE username = '%s' OR email = '%s'" % (identity, identity)
-        user=db().execute(sql).fetchone()
+        # Search by username or email, using a parameterised query so the
+        # identity value is always treated as data and never as SQL (F-01).
+        user=db().execute(
+            "SELECT * FROM users WHERE username = ? OR email = ?",
+            (identity, identity),
+        ).fetchone()
         if user and check_password_hash(user["password_hash"],password):
             session["user_id"]=user["id"]; session["role"]=user["role"]
             return redirect("/dashboard")
