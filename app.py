@@ -87,6 +87,50 @@ tr:nth-child(odd) td{background:var(--zebra)}
 ul{list-style:none;padding:0}
 li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 16px;margin:8px 0}
 footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:13px;padding:10px 0 34px}
+.auth{display:flex;flex-direction:column;align-items:center;padding:34px 0 6px}
+.shield-wrap{position:relative;width:min(440px,100%)}
+.seal{position:absolute;top:-28px;left:50%;transform:translateX(-50%);z-index:3;width:58px;height:58px;border-radius:50%;
+ display:grid;place-items:center;background:var(--panel);color:var(--gold-b);border:2px solid var(--gold-b);box-shadow:0 0 0 6px var(--paper)}
+.shield,.shield-in{clip-path:polygon(50% 0,100% 7%,100% 64%,50% 100%,0 64%,0 7%)}
+.shield{padding:2px;background:linear-gradient(165deg,var(--gold-b),var(--gold) 45%,var(--accent-2))}
+.shield-in{position:relative;overflow:hidden;text-align:center;color:#e6f1ee;padding:66px 46px 172px;
+ background:radial-gradient(120% 70% at 50% 0%,#1d3d36 0%,#142a25 55%,#0c1c18 100%)}
+.shield-in::before{content:"";position:absolute;inset:0;opacity:.12;background-size:60px 104px;pointer-events:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cpath d='M0 0V104M60 0V104M0 0L60 34.6M0 34.6L60 69.2M0 69.2L60 103.8M60 0L0 34.6M60 52L0 86.6' fill='none' stroke='%23d4af37' stroke-width='0.8'/%3E%3C/svg%3E")}
+.shield-in::after{content:"";position:absolute;left:0;right:0;top:-30%;height:30%;pointer-events:none;
+ background:linear-gradient(180deg,transparent,rgba(159,208,199,.10),transparent);animation:crscan 5s linear infinite}
+@keyframes crscan{to{top:110%}}
+@media (prefers-reduced-motion:reduce){.shield-in::after{display:none}}
+.shield-in>*:not(.tip){position:relative}
+.auth .logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:22px;color:#fff}
+.auth .logo b{color:var(--gold-b)}
+.auth .tagline{margin:4px 0 18px;font-size:11px;font-weight:700;letter-spacing:.22em;color:var(--accent-2)}
+.auth h1{color:#fff;font-size:26px;margin:0 0 22px}
+.auth h1::after{margin:10px auto 0}
+.fld{position:relative;display:block;margin:0 0 14px}
+.fld>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--gold);z-index:1}
+.fld input{margin:0;height:52px;padding:0 46px;border-radius:12px;background:#eef4f2;color:#191714;border:1.5px solid transparent}
+.fld input::placeholder{color:#6f7f7a}
+.fld input:focus{border-color:var(--gold-b);box-shadow:0 0 0 4px rgba(245,200,76,.22)}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:36px;height:36px;padding:0;display:grid;place-items:center;
+ background:transparent;color:#175e54;border-radius:8px}
+.eye:hover{background:rgba(23,94,84,.1)}
+.eye .off,.eye.show .on{display:none}.eye.show .off{display:block}
+.go{position:relative;overflow:hidden;width:100%;height:54px;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:10px;
+ border-radius:12px;color:#241c05;font-size:17px;font-weight:800;background:linear-gradient(180deg,#f7d36a,#d4af37);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 8px 18px rgba(212,175,55,.25)}
+.go:hover{background:linear-gradient(180deg,#f9db7d,#c9a42f)}
+.go::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-20deg);
+ background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transition:left .6s}
+.go:hover::after{left:120%}
+.auth .alt{margin:18px 0 0;color:#b9cbc5;font-size:14px}
+.auth .alt a{color:var(--gold-b);font-weight:700;border-bottom:1px solid currentColor}
+.auth .alt a:hover{text-decoration:none}
+.tip{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);color:var(--gold-b);opacity:.75}
+.demo{margin-top:26px;text-align:center;font-size:13px;color:var(--muted);max-width:640px}
+.demo b{color:var(--ink)}
+@media (max-width:560px){.lab{display:none}.shield-in{padding:66px 30px 160px}}
+.demo span{display:inline-block;margin:6px 3px 0;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 </style></head><body>
 <header class="topbar"><div class="in">
 <a class="brand" href="/dashboard"><svg width="24" height="28" viewBox="0 0 34 40" aria-hidden="true">
@@ -249,11 +293,22 @@ def login():
             session["user_id"]=user["id"]; session["role"]=user["role"]
             return redirect("/dashboard")
         flash("Invalid credentials.")
-    return page("""<h1>Sign in to CyberRange</h1><form method=post>
-      <label>Username or email</label><input name=identity>
-      <label>Password</label><input name=password type=password><button>Sign in</button></form>
-      <p>Demo: admin / AdminPass!2026 · maya / MayaPass!2026 · omar / OmarPass!2026 · sara / SaraPass!2026</p>
-      <a href=/register>Register</a>""")
+    return page("""<div class="auth"><div class="shield-wrap">
+      <div class="seal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg></div>
+      <div class="shield"><div class="shield-in">
+      <div class="logo"><svg width="24" height="28" viewBox="0 0 34 40" fill="none"><path d="M17 1 L32 7 V19 C32 30 25 36 17 39 C9 36 2 30 2 19 V7 Z" stroke="#f5c84c" stroke-width="2.4"/><circle cx="17" cy="17" r="4.3" stroke="#9fd0c7" stroke-width="2.4"/><rect x="15.3" y="19" width="3.4" height="8" rx="1.3" fill="#9fd0c7"/></svg><span>Cyber<b>Range</b></span></div>
+      <div class="tagline">CTF LAB · PLAYER LOGIN</div>
+      <h1>Sign in</h1>
+      <form method=post>
+      <label class="fld"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input name=identity placeholder="Username or email" aria-label="Username or email" autocomplete="username"></label>
+      <label class="fld"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><input name=password type=password placeholder="Password" aria-label="Password" autocomplete="current-password"><button type="button" class="eye" aria-label="Show or hide password" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.classList.toggle('show')"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg></button></label>
+      <button class="go">Sign in <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <p class="alt">No account? <a href=/register>Register now</a></p>
+      <svg class="tip" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 11v4"/><path d="M8.5 16c.3-1.2.5-2.6.5-4a3 3 0 0 1 6 0c0 1.8-.2 3.5-.6 5"/><path d="M6 13.5V12a6 6 0 0 1 11.6-2.2"/><path d="M18 12c0 2.4-.3 4.6-.9 6.5"/><path d="M4.5 9A8 8 0 0 1 16 4.6"/></svg>
+      </div></div></div>
+      <div class="demo"><b>Demo accounts</b><br><span>admin / AdminPass!2026</span><span>maya / MayaPass!2026</span><span>omar / OmarPass!2026</span><span>sara / SaraPass!2026</span></div>
+      </div>""")
 
 @app.route("/logout")
 def logout():
