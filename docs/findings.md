@@ -262,7 +262,9 @@ Raw client filename, no `secure_filename`, no extension allow-list, no size limi
 **Root cause:** announcement bodies and challenge descriptions are inserted with
 `|safe` / f-string concatenation and never escaped; `search` reflects `q`.
 
-**Reproduction:** (reflected) as any player, `GET /search?q=<script>alert(1)</script>` — the script tag is in the page unescaped. (stored) as `sara`, post an announcement whose body is `<script>alert('xss')</script>` — every visitor of `/dashboard` receives it unescaped; the same for a challenge description on `/challenge/<id>`.
+**Reproduction:**
+- (stored, visible in the browser) as `sara` (author), open `/manage/new` and create a challenge whose description is `<b>hello</b>`, then open `/challenge/<id>`: the word is bold, so the description is rendered as HTML. A description of `<script>alert('xss')</script>` runs for every visitor of that page. An announcement posted to `POST /manage/announcement` (no form in the UI) reaches every visitor of `/dashboard` unescaped in the same way.
+- (reflected) as any player, search for `<b>hello</b>` and view the page source: the text is inserted unescaped inside the single-quoted `value` attribute of the search box. The browser shows it there as plain text, so a plain `<script>` typed into the search box does **not** run; but the value is not escaped, so a search value containing a single quote closes the attribute and adds its own markup to the page (a link to such a search is enough).
 
 **Expected vs actual:** Expected — user text is shown as text (`&lt;script&gt;`). Actual — it is inserted as HTML and runs in the victim's browser.
 
