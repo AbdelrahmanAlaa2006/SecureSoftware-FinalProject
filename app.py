@@ -119,6 +119,7 @@ footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-siz
 .go::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-20deg);
  background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transition:left .6s}
 .go:hover::after{left:120%}
+.auth .hint{margin:-4px 0 10px;font-size:12px;color:#9fb5ae;text-align:left}
 .auth .alt{margin:18px 0 0;color:#b9cbc5;font-size:14px}
 .auth .alt a{color:var(--gold-b);font-weight:700;border-bottom:1px solid currentColor}
 .auth .alt a:hover{text-decoration:none}
@@ -273,9 +274,22 @@ def register():
             return redirect("/dashboard")
         except Exception:
             flash("Registration failed."); return redirect("/register")
-    return page("""<h1>Create player account</h1><form method=post>
-      Username<input name=username><Email><input name=email><label>Password</label><input name=password type=password>
-      <button>Create account</button></form>""")
+    return page("""<div class="auth"><div class="shield-wrap">
+      <div class="seal"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="8" r="4"/><path d="M3 21c1.3-3.6 4-5.5 7-5.5 1.3 0 2.5.3 3.6 1"/><path d="M18 14v6M15 17h6"/></svg></div>
+      <div class="shield"><div class="shield-in">
+      <div class="logo"><svg width="24" height="28" viewBox="0 0 34 40" fill="none"><path d="M17 1 L32 7 V19 C32 30 25 36 17 39 C9 36 2 30 2 19 V7 Z" stroke="#f5c84c" stroke-width="2.4"/><circle cx="17" cy="17" r="4.3" stroke="#9fd0c7" stroke-width="2.4"/><rect x="15.3" y="19" width="3.4" height="8" rx="1.3" fill="#9fd0c7"/></svg><span>Cyber<b>Range</b></span></div>
+      <div class="tagline">CTF LAB · NEW PLAYER</div>
+      <h1>Create account</h1>
+      <form method=post>
+      <label class="fld"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><input name=username placeholder="Username" aria-label="Username" autocomplete="username"></label>
+      <label class="fld"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><input name=email placeholder="Email" aria-label="Email" autocomplete="email"></label>
+      <label class="fld"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><input name=password type=password placeholder="Password" aria-label="Password" autocomplete="new-password"><button type="button" class="eye" aria-label="Show or hide password" onclick="var i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.classList.toggle('show')"><svg class="on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg></button></label>
+      <p class="hint">Username: 3+ characters · Password: 8+ characters</p>
+      <button class="go">Create account <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <p class="alt">Already a player? <a href=/login>Sign in</a></p>
+      <svg class="tip" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 11v4"/><path d="M8.5 16c.3-1.2.5-2.6.5-4a3 3 0 0 1 6 0c0 1.8-.2 3.5-.6 5"/><path d="M6 13.5V12a6 6 0 0 1 11.6-2.2"/><path d="M18 12c0 2.4-.3 4.6-.9 6.5"/><path d="M4.5 9A8 8 0 0 1 16 4.6"/></svg>
+      </div></div></div></div>""")
 
 @app.route("/login", methods=["GET","POST"])
 def login():
