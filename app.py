@@ -1,13 +1,66 @@
-import os, sqlite3
+import os, sqlite3, time, logging
+from collections import defaultdict
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
+# F-11: no hardcoded secret. Use SECRET_KEY from the environment; if it is not
+# set, generate a random ephemeral key for local dev (sessions reset on restart).
+# A fixed, shared default would let anyone forge session cookies.
+_secret = os.environ.get("SECRET_KEY") or os.urandom(32).hex()
+app.config["SECRET_KEY"] = _secret
 app.config["DATABASE"] = os.path.join(app.root_path, "instance", "cyberrange.sqlite")
 app.config["UPLOAD_FOLDER"] = os.path.join(app.root_path, "instance", "uploads")
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # F-07/F-13: cap upload size at 5 MB
 os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+# F-12: configure a security logger so auth/authorisation events are traceable.
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+security_log = logging.getLogger("cyberrange.security")
+
+# F-13: lightweight per-IP rate limiting on sensitive POST endpoints. Keeps a
+# sliding window of recent timestamps in memory. Off under TESTING unless a
+# test turns it on with RATE_LIMIT=True.
+_RATE = defaultdict(list)
+RATE_RULES = {"login": (10, 60), "submit": (20, 60)}  # endpoint: (max_calls, seconds)
+
+@app.before_request
+def _rate_limit():
+    if not app.config.get("RATE_LIMIT", not app.config.get("TESTING")): return
+    if request.method != "POST": return
+    rule = RATE_RULES.get(request.endpoint or "")
+    if not rule: return
+    max_calls, per = rule
+    key = f"{request.endpoint}:{request.remote_addr}"
+    now = time.time()
+    _RATE[key] = [t for t in _RATE[key] if now - t < per]
+    if len(_RATE[key]) >= max_calls:
+        security_log.warning("rate limit exceeded for %s", key)
+        abort(429)
+    _RATE[key].append(now)
+
+@app.errorhandler(403)
+def _log_forbidden(e):
+    security_log.warning("403 forbidden: user=%s path=%s", session.get("user_id"), request.path)
+    return ("Forbidden", 403)
+
+# F-12: an audit line for every security-relevant action: sign-ins (with the
+# outcome), flag submissions, team joins, profile changes and content changes.
+# Passwords are never logged; %r keeps user text on one line (no log forging).
+_AUDITED = {"login", "submit", "join_team", "profile", "new_challenge", "announcement"}
+
+@app.after_request
+def _audit(resp):
+    if request.method == "POST" and request.endpoint in _AUDITED:
+        if request.endpoint == "login":
+            ok = resp.status_code in (301, 302) and resp.headers.get("Location", "").endswith("/dashboard")
+            security_log.info("login %s: identity=%r ip=%s", "ok" if ok else "failed",
+                              request.form.get("identity", "")[:80], request.remote_addr)
+        else:
+            security_log.info("%s: user=%s status=%s path=%s", request.endpoint,
+                              session.get("user_id"), resp.status_code, request.path)
+    return resp
 
 LAYOUT = """
 <!doctype html><html><head><title>CyberRange CTF</title>
@@ -317,4 +370,7 @@ def api_team_activity(tid):
 
 if __name__=="__main__":
     with app.app_context(): setup()
-    app.run(host="127.0.0.1",port=5000,debug=True)
+    # F-14: debug is off by default. Enable only for local dev via FLASK_DEBUG=1;
+    # never run the interactive debugger on an exposed instance.
+    debug = os.environ.get("FLASK_DEBUG","").lower() in ("1","true","yes")
+    app.run(host="127.0.0.1",port=5000,debug=debug)
