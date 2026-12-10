@@ -13,21 +13,25 @@ the HTML sinks Semgrep reported. Findings marked ★ go beyond what was covered 
 
 | ID | Title | Route / function | STRIDE | Severity | Validated |
 |----|-------|------------------|--------|----------|-----------|
-| F-01 | SQL injection in login | `login` | S / E | Critical | ✅ |
-| F-02 | SQL injection in search → hash exfiltration | `search` | I | Critical | ✅ |
-| F-03 ★ | Server-Side Template Injection → RCE | `page` / `search` | E | Critical | ✅ |
-| F-04 ★ | Mass assignment → privilege escalation | `profile` | E | Critical | ✅ |
-| F-05 ★ | IDOR on team activity API | `api_team_activity` | I | High | ✅ |
-| F-06 | Path traversal in file download | `challenge_file` | I | High | ✅ |
-| F-07 | Unrestricted file upload | `new_challenge` | T | High | reasoned |
-| F-08 | Stored/reflected XSS | `search`, `dashboard`, `challenge` | T | High | ✅ |
-| F-09 | API leaks flag_hash & unpublished challenges | `api_challenge` | I | High | ✅ |
-| F-10 ★ | Race condition → duplicate scoring | `submit` | T | Medium | reasoned |
-| F-11 | Hardcoded/weak SECRET_KEY | app config | S | High | ✅ |
+| F-01 | SQL injection in login | `login` | S / E | Critical | ✅ script |
+| F-02 | SQL injection in search → hash exfiltration | `search` | I | Critical | ✅ script |
+| F-03 ★ | Server-Side Template Injection → RCE | `page` / `search` | E | Critical | ✅ script |
+| F-04 ★ | Mass assignment → privilege escalation | `profile` | E | Critical | ✅ script |
+| F-05 ★ | IDOR on team activity API | `api_team_activity` | I | High | ✅ script |
+| F-06 | Path traversal in file download | `challenge_file` | I | High | ✅ script |
+| F-07 | Unrestricted file upload | `new_challenge` | T | High | ✅ test |
+| F-08 | Stored/reflected XSS | `search`, `dashboard`, `challenge` | T | High | ✅ test |
+| F-09 | API leaks flag_hash & unpublished challenges | `api_challenge` | I | High | ✅ script |
+| F-10 ★ | Race condition → duplicate scoring | `submit` | T | Medium | ✅ test |
+| F-11 | Hardcoded/weak SECRET_KEY | app config | S | High | reasoned |
 | F-12 | No audit logging | app-wide | R | Low | reasoned |
-| F-13 | No rate limiting on login/submit | `login`, `submit` | D | Medium | reasoned |
-| F-14 | `debug=True` in production run | `__main__` | I / E | High | ✅ |
-| F-15 ★ | Stored template injection via author content | `page` (`dashboard`, `competition`, `manage`) | E / T | High | ✅ |
+| F-13 | No rate limiting on login/submit | `login`, `submit` | D | Medium | ✅ test |
+| F-14 | `debug=True` in production run | `__main__` | I / E | High | ✅ observed |
+| F-15 ★ | Stored template injection via author content | `page` (`dashboard`, `competition`, `manage`) | E / T | High | ✅ test |
+
+**Validated:** *✅ script* = reproduced on the running app by `evidence/prove_findings.py` (output in `evidence/validation_before_fixes.txt`); *✅ test* = the regression test reproduces the attack and fails on the original `app.py`, passes on the fix; *✅ observed* = seen when running the original app; *reasoned* = confirmed from the code.
+
+Every regression test was also run against the original `app.py`: for every finding at least one of its tests fails on the original code and passes on the fix (a few extra tests only check that normal use still works).
 
 Severity uses a CVSS-style mindset: *impact × ease of exploitation × privilege required*.
 
@@ -61,7 +65,7 @@ user = db().execute(
 ```
 
 **Evidence:** `prove_findings.py` F-01 — injected `admin' -- ` is executed by the login query with no SQL error (the password is still checked, so this proves the injection, not a login).
-**Regression test:** `tests/test_security.py::test_login_sqli_blocked`.
+**Regression tests** (`tests/test_sqli_login.py`, PR #2): `test_login_sqli_blocked`, `test_login_union_injection_blocked`, `test_login_injection_cannot_choose_the_account`.
 
 ---
 
@@ -93,7 +97,7 @@ rows = db().execute(
 ```
 
 **Evidence:** F-02 — `scrypt:...` hash rendered in the page.
-**Regression test:** `test_search_sqli_blocked`.
+**Regression test** (`tests/test_search_injection.py`, PR #4): `test_search_sqli_blocked`.
 
 ---
 
@@ -130,7 +134,7 @@ are not double-rendered and search output uses `render_template_string` with
 `q` passed as a bound variable, not concatenated.
 
 **Evidence:** F-03 — `{{7*7}}` → `49`.
-**Regression test:** `test_search_ssti_blocked`.
+**Regression tests** (`tests/test_search_injection.py`, PR #4): `test_search_ssti_blocked`, `test_search_secret_not_leaked_via_ssti`.
 
 ---
 
@@ -160,7 +164,7 @@ form. Only update `email` (and validate it). Role changes must be an
 admin-only action.
 
 **Evidence:** F-04 — role `player → admin`, `/manage` reachable.
-**Regression test:** `test_profile_mass_assignment_blocked`.
+**Regression test** (`tests/test_access_control.py`, PR #6): `test_profile_mass_assignment_blocked`.
 
 ---
 
@@ -188,7 +192,7 @@ if not member: abort(403)
 ```
 
 **Evidence:** F-05 — cross-team access returned 200.
-**Regression test:** `test_team_activity_idor_blocked`.
+**Regression tests** (`tests/test_access_control.py`, PR #6): `test_team_activity_idor_blocked`, `test_team_activity_allowed_for_own_team`.
 
 ---
 
@@ -208,6 +212,8 @@ return send_file(path, as_attachment=True)
 
 **Reproduction:** `GET /challenge-file/..%2f..%2fapp.py` returns the app source.
 
+**Expected vs actual:** Expected — only files inside `instance/uploads` can be downloaded. Actual — any file the server can read is returned.
+
 **Remediation:** Resolve and confine to the upload folder, reject traversal:
 ```python
 from werkzeug.utils import safe_join
@@ -215,8 +221,8 @@ path = safe_join(app.config["UPLOAD_FOLDER"], filename)
 if path is None or not os.path.isfile(path): abort(404)
 ```
 
-**Evidence:** F-06 — `../../app.py` returned source (status 200).
-**Regression test:** `test_path_traversal_blocked`.
+**Evidence:** before — `prove_findings.py` F-06: `../../app.py` returned source (status 200); after — the same request returns 404.
+**Regression tests** (`tests/test_file_security.py`, PR #8): `test_path_traversal_blocked`, `test_path_traversal_encoded_blocked`.
 
 ---
 
@@ -234,12 +240,16 @@ f.save(os.path.join(app.config["UPLOAD_FOLDER"], filename))
 
 Raw client filename, no `secure_filename`, no extension allow-list, no size limit.
 
-**Reproduction:** As `sara` (author), upload a file named `../evil.txt`; it is
-written outside the upload folder.
+**Reproduction:** As `sara` (author), open `/manage/new` and upload a file named
+`../escape.txt`; it is written one level above the upload folder. A file named
+`evil.py` is accepted as well.
 
-**Remediation:** `secure_filename`, allow-list extensions, `MAX_CONTENT_LENGTH`.
+**Expected vs actual:** Expected — uploads keep a sanitised name inside the upload folder and only allowed types are accepted. Actual — the client's filename is used as a path and any type is saved.
 
-**Regression test:** `test_upload_filename_sanitised`.
+**Remediation:** `secure_filename`, an extension allow-list (PR #8) and `MAX_CONTENT_LENGTH` of 5 MB (PR #12).
+
+**Evidence:** before — on the original code the upload of `../escape.txt` lands outside the folder and `evil.py` is saved (both tests below fail); after — `escape.txt` is saved inside the folder and `evil.py` is rejected.
+**Regression tests** (`tests/test_file_security.py`, PR #8): `test_upload_sanitises_filename`, `test_upload_rejects_bad_extension`; size cap: `test_upload_size_cap_set` (PR #12).
 
 ---
 
@@ -252,10 +262,15 @@ written outside the upload folder.
 **Root cause:** announcement bodies and challenge descriptions are inserted with
 `|safe` / f-string concatenation and never escaped; `search` reflects `q`.
 
+**Reproduction:** (reflected) as any player, `GET /search?q=<script>alert(1)</script>` — the script tag is in the page unescaped. (stored) as `sara`, post an announcement whose body is `<script>alert('xss')</script>` — every visitor of `/dashboard` receives it unescaped; the same for a challenge description on `/challenge/<id>`.
+
+**Expected vs actual:** Expected — user text is shown as text (`&lt;script&gt;`). Actual — it is inserted as HTML and runs in the victim's browser.
+
 **Remediation:** Remove `|safe`, render through Jinja auto-escaping (ties into
 the F-03 refactor). Only trusted, sanitised HTML may bypass escaping.
 
-**Regression test:** `test_search_reflected_xss_escaped`.
+**Evidence:** before — the three tests below fail on the original code (raw `<script>` in the page); after — the page contains `&lt;script&gt;`.
+**Regression tests:** `test_search_reflected_xss_escaped` (PR #4); `test_announcement_body_escaped_on_dashboard`, `test_challenge_description_escaped` (PR #14). See also F-15.
 
 ---
 
@@ -268,6 +283,10 @@ the F-03 refactor). Only trusted, sanitised HTML may bypass escaping.
 **Vulnerable code:** `return jsonify(dict(c))` serialises the whole row,
 `flag_hash` included, with no publish check.
 
+**Reproduction:** as `maya` (player), `GET /api/challenge/1` — the JSON contains `flag_hash`; `GET /api/challenge/3` (seeded with `is_published=0`) returns the unpublished challenge. `/challenge/3` also shows it, and `/submit/3` accepts its flag.
+
+**Expected vs actual:** Expected — players see published challenges only, never `flag_hash`. Actual — the whole row of any challenge is returned.
+
 **Remediation:** Select only safe columns; filter `is_published=1` for non-authors:
 ```python
 c = db().execute(
@@ -275,8 +294,8 @@ c = db().execute(
     "FROM challenges WHERE id=? AND is_published=1", (cid,)).fetchone()
 ```
 
-**Evidence:** F-09 — response contained `flag_hash` and an unpublished row.
-**Regression test:** `test_api_challenge_hides_flag_hash`.
+**Evidence:** before — `prove_findings.py` F-09: the response contained `flag_hash` and an unpublished row; after — `flag_hash` is gone and unpublished challenges return 404 to players.
+**Regression tests** (`tests/test_access_control.py`, PR #6): `test_api_challenge_hides_flag_hash`, `test_api_challenge_hides_unpublished`, `test_challenge_page_hides_unpublished`, `test_unpublished_challenge_rejects_flags`, `test_author_still_sees_unpublished`; competition page: `test_competition_page_hides_unpublished_from_players` (PR #14).
 
 ---
 
@@ -293,8 +312,12 @@ before any writes a solve.
 **Remediation:** `UNIQUE(team_id, challenge_id)` on `solves` + `INSERT OR IGNORE`,
 and skip scoring if a solve already exists.
 
-**Validation:** reasoned from code + schema (no unique constraint); demonstrated
-by firing concurrent submits. **Regression test:** `test_double_solve_scores_once`.
+**Reproduction:** as `maya` (team NullPointers), submit the correct flag of challenge 1 (`flag{cookie_crumbs}`) to `/submit/1` several times, or from parallel requests. The leaderboard shows 100 points per submission instead of 100 once.
+
+**Expected vs actual:** Expected — a challenge scores once per team. Actual — every correct submission inserts another `solves` row and adds the points again.
+
+**Evidence:** before — `test_double_solve_scores_once` fails on the original code (score above 100 after repeated submissions); after — the score stays 100 and the response says "Already solved by your team". Databases created before the fix get the same unique index on start-up.
+**Regression tests** (`tests/test_scoring_race.py`, PR #10): `test_double_solve_scores_once`, `test_unique_constraint_present`, `test_old_database_gets_the_constraint`.
 
 ---
 
@@ -304,30 +327,75 @@ by firing concurrent submits. **Regression test:** `test_double_solve_scores_onc
 - **STRIDE:** Spoofing
 - **Severity:** High — **Attacker:** anyone who knows the default. **Impact:** forge session cookies → impersonate admin. **Assets:** A2, A8.
 
-**Remediation:** Require the key from the environment; refuse to start with the
-dev default outside debug. Never commit real secrets.
+**Reproduction:** the key `cyberrange-dev-secret-change-me` is in the public source (line 7). Flask signs the session cookie (`user_id`, `role`) with it, so anyone who reads the repository can sign a cookie for any user or role.
 
-**Regression test:** covered by config test `test_secret_key_not_default`.
+**Expected vs actual:** Expected — a secret only the server knows. Actual — a fixed value published with the code.
+
+**Remediation:** take `SECRET_KEY` from the environment; if it is not set, generate a random key at start-up (PR #12). Never commit real secrets.
+
+**Evidence:** before — the default string is in `app.py`; after — it is gone, and two starts without `SECRET_KEY` get two different keys.
+**Regression tests** (`tests/test_config_hardening.py`, PR #12): `test_secret_key_not_hardcoded_default`, `test_secret_key_comes_from_env_or_is_random`.
 
 ---
 
 ## F-12 — No audit logging (Repudiation)
 
-- **Affected:** app-wide. **STRIDE:** Repudiation. **Severity:** Low.
-- Admin actions, logins, role changes and solves are not logged, so abuse cannot
-  be traced. **Remediation:** structured logging for security-relevant events.
+- **Affected:** app-wide. **STRIDE:** Repudiation.
+- **Severity:** Low — **Attacker:** any user who abuses the platform. **Impact:** sign-ins, failed logins, role changes, flag submissions and content changes leave no trace, so abuse cannot be investigated or proven. **Assets:** A2, A4.
+
+**Reproduction:** start the original app, fail a login, log in, submit flags, post an announcement:
+nothing about these actions is written anywhere.
+
+**Expected vs actual:** Expected — security-relevant events are logged with who, what and when.
+Actual — only the web server's request lines.
+
+**Remediation:** a `cyberrange.security` logger records every sign-in with its outcome (never the
+password), flag submissions, team joins, profile and content changes, 403 responses and rate-limit
+hits; user text is logged with `%r` so it cannot forge log lines (PR #12).
+
+**Evidence:** before — no security log exists; after — `test_login_attempts_are_logged` sees
+`login failed: identity='maya'` and `login ok: identity='maya'`, and no password.
+**Regression tests** (`tests/test_config_hardening.py`, PR #12): `test_security_logger_exists`,
+`test_login_attempts_are_logged`.
 
 ## F-13 — No rate limiting (DoS / brute force)
 
-- **Affected:** `login`, `submit`. **STRIDE:** DoS. **Severity:** Medium.
-- Unlimited login attempts enable brute force; unlimited submits enable flag
-  brute-forcing and the F-10 race. **Remediation:** per-IP/per-account throttling.
+- **Affected:** `login`, `submit`. **STRIDE:** Denial of Service.
+- **Severity:** Medium — **Attacker:** anyone (login) or any player (submit). **Impact:** unlimited
+  password guessing, flag brute-forcing, and the repeated submissions behind F-10. **Assets:** A1, A3, A4.
+
+**Reproduction:** send 50 `POST /login` requests with wrong passwords in a loop: every one is
+processed and none is slowed down or refused.
+
+**Expected vs actual:** Expected — repeated attempts from one client are throttled. Actual — no limit.
+
+**Remediation:** per-IP sliding window: 10 logins and 20 flag submissions per minute, then HTTP 429
+(PR #12); uploads are capped at 5 MB.
+
+**Evidence:** before — `test_rate_limit_returns_429_after_ten_logins` fails on the original code
+(no 429 ever); after — the 11th login in a minute gets 429.
+**Regression tests** (`tests/test_config_hardening.py`, PR #12): `test_rate_limit_returns_429_after_ten_logins`,
+`test_rate_limiter_registered`.
 
 ## F-14 — `debug=True` exposes the Werkzeug debugger
 
-- **Affected:** `app.run(..., debug=True)`, ~line 320. **STRIDE:** Information Disclosure / EoP. **Severity:** High.
-- The interactive debugger allows code execution if reachable; stack traces leak
-  internals. **Remediation:** `debug=False`; drive via env/`FLASK_DEBUG` for local dev only.
+- **Affected:** `app.run(..., debug=True)`, ~line 320. **STRIDE:** Information Disclosure / Elevation of Privilege.
+- **Severity:** High — **Attacker:** anyone who can reach the server. **Impact:** the interactive
+  debugger runs Python in the server process once its PIN is known or bypassed, and every error page
+  shows a stack trace with code and paths. **Assets:** A7, A8.
+
+**Reproduction:** start the original app with `python app.py`; the console prints
+`Debug mode: on` and `Debugger is active!`. Any request that raises an error (for example the
+malformed `UNION` in F-01, which returns 500) shows the Werkzeug traceback page.
+
+**Expected vs actual:** Expected — debug off in anything that can be reached; errors return a plain
+500. Actual — debugger and tracebacks on by default.
+
+**Remediation:** `debug` is off unless `FLASK_DEBUG=1` is set for local development (PR #12).
+
+**Evidence:** before — observed `Debugger is active!` when running the original app; after —
+`app.py` no longer contains `debug=True` and reads `FLASK_DEBUG`.
+**Regression test** (`tests/test_config_hardening.py`, PR #12): `test_debug_not_forced_on`.
 
 ---
 
@@ -348,12 +416,17 @@ characters, so it survives escaping and is still evaluated.
 with body `{{7*7}}`; `/dashboard` renders `49`. Create a challenge whose
 description is `<b id=zz>x</b>`; `/competition/1` renders the tag unescaped.
 
+**Expected vs actual:** Expected — author text is shown exactly as typed. Actual — it is evaluated
+as a template (`{{7*7}}` becomes `49`) and, on the competition page, inserted as raw HTML.
+
 **Remediation:** keep every template body a constant and pass database values as
 context variables, so Jinja auto-escapes them and never evaluates them (the
 pattern F-03's fix already uses for `search`).
 
-**Regression tests:** `test_announcement_template_syntax_not_evaluated`,
-`test_competition_page_escapes_challenge_text` (PR #14).
+**Evidence:** before — both tests below fail on the original code and on the first version of PR #14
+(`49` on the dashboard, raw tag on `/competition/1`); after — the text is shown as typed and escaped.
+**Regression tests** (`tests/test_stored_xss.py`, PR #14): `test_announcement_template_syntax_not_evaluated`,
+`test_competition_page_escapes_challenge_text`, `test_pages_still_render`.
 
 ---
 
