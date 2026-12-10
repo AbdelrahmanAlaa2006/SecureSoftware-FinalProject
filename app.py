@@ -22,8 +22,19 @@ LAYOUT = """
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.6 'Outfit','Segoe UI',system-ui,sans-serif}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-.topbar{background:var(--panel);border-bottom:3px solid var(--gold-b)}
-.topbar .in{max-width:1040px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+.topbar{position:relative;overflow:hidden;background:var(--panel)}
+.topbar::before{content:"";position:absolute;inset:0;opacity:.16;background-size:60px 104px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cpath d='M0 0V104M60 0V104M0 0L60 34.6M0 34.6L60 69.2M0 69.2L60 103.8M60 0L0 34.6M60 52L0 86.6' fill='none' stroke='%23d4af37' stroke-width='0.8'/%3E%3C/svg%3E");
+ -webkit-mask-image:linear-gradient(to right,#000 0%,transparent 65%);mask-image:linear-gradient(to right,#000 0%,transparent 65%)}
+.topbar .in{position:relative;max-width:1040px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px}
+.lab{font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--accent-2);
+ border:1px solid rgba(159,208,199,.35);border-radius:999px;padding:3px 11px}
+.najdi{height:12px;background-color:var(--panel);border-bottom:2px solid var(--gold-b);background-size:24px 12px;background-repeat:repeat-x;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 9L6 3L12 9L18 3L24 9' fill='none' stroke='%23d4af37' stroke-opacity='0.7' stroke-width='1'/%3E%3C/svg%3E")}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;background-size:60px 104px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cpath d='M0 0V104M60 0V104M0 0L60 34.6M0 34.6L60 69.2M0 69.2L60 103.8M60 0L0 34.6M60 52L0 86.6' fill='none' stroke='%23175e54' stroke-width='0.8'/%3E%3C/svg%3E");
+ -webkit-mask-image:radial-gradient(circle at 0% 100%,#000 0%,transparent 55%);mask-image:radial-gradient(circle at 0% 100%,#000 0%,transparent 55%)}
+.deco{position:fixed;right:-70px;bottom:-60px;width:520px;height:520px;color:var(--accent);opacity:.09;pointer-events:none;z-index:0}
 .brand{display:flex;align-items:center;gap:9px;color:#fff;font-weight:800;font-size:20px}
 .brand b{color:var(--gold-b)}.brand:hover{text-decoration:none}
 .links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
@@ -31,15 +42,21 @@ a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .links a:hover{background:rgba(159,208,199,.14);text-decoration:none}
 .links a.on{background:rgba(159,208,199,.2);color:#fff}
 .links a.out{border:1px solid rgba(245,200,76,.55);color:var(--gold-b)}
-main{max-width:1040px;margin:34px auto;padding:0 20px}
+main{position:relative;z-index:1;max-width:1040px;margin:34px auto;padding:0 20px}
 h1{font-size:30px;font-weight:800;margin:0 0 20px;line-height:1.25}
-h1::after{content:"";display:block;width:56px;height:3px;border-radius:2px;background:var(--gold-b);margin-top:10px}
+h1::after{content:"";display:block;width:120px;height:14px;margin-top:8px;background-size:40px 14px;background-repeat:repeat-x;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='14'%3E%3Cpath d='M0 7H40' stroke='%23d4af37' stroke-opacity='0.6' stroke-width='1'/%3E%3Cpath d='M20 2L25 7L20 12L15 7Z' fill='%23d4af37'/%3E%3C/svg%3E")}
 h2,h3{color:var(--accent);font-weight:700;margin:0 0 6px}
 p{color:var(--soft);margin:6px 0}
 small,.muted{color:var(--muted)}
 .card,details,main>form{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:14px 0;
  box-shadow:0 1px 2px rgba(25,23,20,.05)}
 main>form{max-width:520px}
+.card,main>form{position:relative}
+.card::before,main>form::before{content:"";position:absolute;top:-1px;left:-1px;width:20px;height:20px;
+ border-top:2px solid var(--gold-b);border-left:2px solid var(--gold-b);border-top-left-radius:14px;pointer-events:none}
+.card::after,main>form::after{content:"";position:absolute;right:-1px;bottom:-1px;width:20px;height:20px;
+ border-bottom:2px solid var(--accent-2);border-right:2px solid var(--accent-2);border-bottom-right-radius:14px;pointer-events:none}
 .card a{display:inline-block;margin:8px 8px 0 0;padding:7px 15px;border-radius:999px;background:#e6f1ee;font-weight:600;font-size:14px}
 .card a:hover{background:var(--accent);color:#fff;text-decoration:none}
 summary{cursor:pointer;font-weight:700;color:var(--accent)}
@@ -56,13 +73,16 @@ td{padding:12px 16px;border-top:1px solid var(--line)}
 tr:nth-child(odd) td{background:#faf8f3}
 ul{list-style:none;padding:0}
 li{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 16px;margin:8px 0}
-footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 34px}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:13px;padding:10px 0 34px}
+footer .zig{width:220px;height:12px;margin:0 auto 10px;background-size:24px 12px;background-repeat:repeat-x;opacity:.8;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 9L6 3L12 9L18 3L24 9' fill='none' stroke='%23b08d24' stroke-width='1'/%3E%3C/svg%3E")}
 </style></head><body>
 <header class="topbar"><div class="in">
 <a class="brand" href="/dashboard"><svg width="24" height="28" viewBox="0 0 34 40" aria-hidden="true">
 <path d="M17 1 L32 7 V19 C32 30 25 36 17 39 C9 36 2 30 2 19 V7 Z" fill="none" stroke="#f5c84c" stroke-width="2.4"/>
 <circle cx="17" cy="17" r="4.3" fill="none" stroke="#9fd0c7" stroke-width="2.4"/>
 <rect x="15.3" y="19" width="3.4" height="8" rx="1.3" fill="#9fd0c7"/></svg><span>Cyber<b>Range</b></span></a>
+<span class="lab">CTF LAB</span>
 <nav class="links">
 {% if session.get('user_id') %}
 <a href="/dashboard" class="{{ 'on' if request.path.startswith('/dashboard') }}">Dashboard</a>
@@ -75,11 +95,23 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 34px}
 <a href="/register" class="{{ 'on' if request.path.startswith('/register') }}">Register</a>
 {% endif %}
 </nav></div></header>
+<div class="najdi"></div>
+<svg class="deco" viewBox="0 0 400 400" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+<path d="M250 60 L360 104 V196 C360 286 310 336 250 360 C190 336 140 286 140 196 V104 Z"/>
+<path d="M250 84 L338 120 V196 C338 270 298 312 250 334 C202 312 162 270 162 196 V120 Z" stroke-width="1" stroke-dasharray="4 6"/>
+<circle cx="250" cy="188" r="24"/><path d="M240 206 H260 L266 262 H234 Z"/>
+<path d="M140 150 H86 V92 H34"/><circle cx="28" cy="92" r="6"/>
+<path d="M140 236 H62 V306"/><circle cx="62" cy="312" r="6"/>
+<path d="M162 270 L118 314 H110"/><circle cx="104" cy="314" r="6"/>
+<path d="M30 196 l14 -8 l14 8 v16 l-14 8 l-14 -8 z"/><path d="M58 204 H140"/>
+<path d="M100 26 l14 -8 l14 8 v16 l-14 8 l-14 -8 z"/><path d="M114 50 V92"/>
+<text x="20" y="384" font-family="monospace" font-size="15" fill="currentColor" stroke="none">0x4C 0x41 0x42 0101 1100</text>
+</svg>
 <main>
 {% for m in get_flashed_messages() %}<div class="flash">{{m}}</div>{% endfor %}
 {{ body|safe }}
 </main>
-<footer>CyberRange CTF · local training build</footer>
+<footer><div class="zig"></div>CyberRange CTF · local training build</footer>
 </body></html>
 """
 
