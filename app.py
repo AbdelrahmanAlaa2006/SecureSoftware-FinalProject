@@ -61,6 +61,14 @@ def close_db(exc):
 def setup():
     conn = db()
     conn.executescript(SCHEMA)
+    # F-10: CREATE TABLE IF NOT EXISTS never changes an existing table, so a
+    # database made before this fix has no UNIQUE(team_id, challenge_id). Give it
+    # the same guarantee with a unique index, after removing any duplicate solves
+    # the race already created (the earliest solve is kept).
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='ux_solves_team_challenge'").fetchone():
+        conn.execute("DELETE FROM solves WHERE id NOT IN (SELECT MIN(id) FROM solves GROUP BY team_id, challenge_id)")
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_solves_team_challenge ON solves(team_id, challenge_id)")
+        conn.commit()
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         demo = [
             ("admin","admin@cyberrange.local","AdminPass!2026","admin"),

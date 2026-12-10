@@ -31,3 +31,29 @@ def test_unique_constraint_present(client):
     ).fetchone()[0]
     conn.close()
     assert "UNIQUE" in sql.upper() and "team_id" in sql
+
+
+def test_old_database_gets_the_constraint(tmp_path):
+    """A database created before the fix (no UNIQUE, already holding a duplicate
+    solve) is cleaned up and protected the first time the app starts on it."""
+    import sqlite3
+    import app as appmod
+    old = tmp_path / "old.sqlite"
+    conn = sqlite3.connect(old)
+    conn.executescript(appmod.SCHEMA.replace(
+        ",\n UNIQUE(team_id, challenge_id))", ")"))
+    conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(1,1,100)")
+    conn.execute("INSERT INTO solves(team_id,challenge_id,points_awarded) VALUES(1,1,100)")
+    conn.commit()
+    assert "UNIQUE" not in conn.execute(
+        "SELECT sql FROM sqlite_master WHERE name='solves'").fetchone()[0].upper()
+    conn.close()
+
+    appmod.app.config.update(TESTING=True, SECRET_KEY="test-only-secret", DATABASE=str(old))
+    appmod.app.test_client().get("/login")   # first request runs setup()
+
+    conn = sqlite3.connect(old)
+    assert conn.execute("SELECT COUNT(*) FROM solves").fetchone()[0] == 1
+    conn.execute("INSERT OR IGNORE INTO solves(team_id,challenge_id,points_awarded) VALUES(1,1,100)")
+    assert conn.execute("SELECT COUNT(*) FROM solves").fetchone()[0] == 1
+    conn.close()
