@@ -37,3 +37,20 @@ def test_api_challenge_hides_unpublished(client):
     login(client, "maya", "MayaPass!2026")  # player
     r = client.get("/api/challenge/3")  # id 3 seeded with is_published=0
     assert r.status_code == 404  # player cannot see unpublished challenge
+
+
+def test_challenge_page_hides_unpublished(client):
+    login(client, "maya", "MayaPass!2026")  # player
+    assert client.get("/challenge/3").status_code == 404  # id 3 is unpublished
+    assert client.get("/challenge/1").status_code == 200
+
+
+def test_unpublished_challenge_rejects_flags(client):
+    login(client, "maya", "MayaPass!2026")
+    r = client.post("/submit/3", data={"flag": "flag{teams_need_boundaries}"})
+    assert r.status_code == 404
+
+
+def test_author_still_sees_unpublished(client):
+    login(client, "sara", "SaraPass!2026")  # author
+    assert client.get("/challenge/3").status_code == 200

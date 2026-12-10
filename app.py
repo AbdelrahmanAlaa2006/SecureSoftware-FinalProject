@@ -181,7 +181,7 @@ def competition(cid):
 @login_required
 def challenge(challenge_id):
     c=db().execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
-    if not c: abort(404)
+    if not c or not (c["is_published"] or _is_staff()): abort(404)  # F-09: players never see unpublished
     return page("""<h1>{{c.title}}</h1><p>{{c.category}} · {{c.points}} points</p>
       <div class=card>{{c.description|safe}}</div>
       <details><summary>Hint</summary><p>{{c.hint}}</p></details>
@@ -192,7 +192,7 @@ def challenge(challenge_id):
 @login_required
 def submit(challenge_id):
     conn=db(); c=conn.execute("SELECT * FROM challenges WHERE id=?",(challenge_id,)).fetchone()
-    if not c: abort(404)
+    if not c or not (c["is_published"] or _is_staff()): abort(404)  # F-09: no flags for unpublished
     team=conn.execute("SELECT t.* FROM teams t JOIN members m ON m.team_id=t.id WHERE m.user_id=? LIMIT 1",(session["user_id"],)).fetchone()
     if not team: flash("Join a team first."); return redirect(f"/challenge/{challenge_id}")
     flag=request.form.get("flag","").strip()
@@ -300,6 +300,11 @@ def announcement():
 def api_me():
     u=db().execute("SELECT id,username,email,role FROM users WHERE id=?",(session["user_id"],)).fetchone()
     return jsonify(dict(u))
+
+def _is_staff():
+    """True for admins and authors (read from the database, not the session)."""
+    row=db().execute("SELECT role FROM users WHERE id=?",(session.get("user_id"),)).fetchone()
+    return bool(row) and row["role"] in ("admin","author")
 
 @app.route("/api/challenge/<int:cid>")
 @login_required
