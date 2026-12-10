@@ -1,6 +1,6 @@
 # 🛡️ CyberRange Security Review Agent — Report
 
-*Generated 2026-12-09T23:06:49+00:00 · scope: `4b825dc642cb6eb9a060e54bf8d69288fbee4904...a04ba4f (2 changed Python file(s))`*
+*Generated 2026-12-10T00:25:27+00:00 · scope: `4b825dc642cb6eb9a060e54bf8d69288fbee4904...a04ba4f (2 changed Python file(s))`*
 
 > **Human review required.** This agent assists review; it does not modify, commit, or merge code. A reviewer must confirm each finding and approve any false positive.
 
@@ -9,24 +9,24 @@
 | Scanner | Ran | OK | Detail |
 |---|---|---|---|
 | bandit | yes | ✅ | 5 raw result(s) |
-| semgrep | yes | ✅ | 0 raw result(s) |
+| semgrep | yes | ✅ | 9 raw result(s) |
 | pip-audit | yes | ✅ | 13 vulnerable dependency finding(s) |
 
 ## Summary
 
-- Actionable findings in changed lines: **5**
+- Actionable findings in changed lines: **8**
 - Suppressed (approved false positives): 0
-- Total raw (incl. out-of-scope/informational): 12
-- By severity: 🟠 high: 3, 🔵 low: 2
+- Total raw (incl. out-of-scope/informational): 15
+- By severity: 🟠 high: 3, 🟡 medium: 3, 🔵 low: 2
 
 ## Findings (in PR scope)
 
-### 🟠 `SA-b425f2` hardcoded_sql_expressions
+### 🟠 `SA-1d2b20` tainted-sql-string
 
 - **File / line:** `app.py:142`
 - **Severity / confidence:** high / high
 - **STRIDE:** Information Disclosure, Elevation of Privilege
-- **Detected by:** bandit (rule `B608`)
+- **Detected by:** bandit, semgrep (rule `python.flask.security.injection.tainted-sql-string.tainted-sql-string`)
 - **Why:** User input is concatenated into a SQL statement, so an attacker can alter the query.
 - **Potential impact:** Database read/modify, authentication bypass, data exfiltration.
 - **Recommended remediation:** Use parameterised queries / bound parameters; never build SQL by string formatting.
@@ -38,12 +38,12 @@
 - **Validation note:** string-built SQL confirmed in context
 - **Human-review status:** needs-review
 
-### 🟠 `SA-a0ddba` hardcoded_sql_expressions
+### 🟠 `SA-4532bf` tainted-sql-string
 
 - **File / line:** `app.py:258`
 - **Severity / confidence:** high / high
 - **STRIDE:** Information Disclosure, Elevation of Privilege
-- **Detected by:** bandit (rule `B608`)
+- **Detected by:** bandit, semgrep (rule `python.flask.security.injection.tainted-sql-string.tainted-sql-string`)
 - **Why:** User input is concatenated into a SQL statement, so an attacker can alter the query.
 - **Potential impact:** Database read/modify, authentication bypass, data exfiltration.
 - **Recommended remediation:** Use parameterised queries / bound parameters; never build SQL by string formatting.
@@ -58,9 +58,9 @@
 ### 🟠 `SA-b5fb54` flask_debug_true
 
 - **File / line:** `app.py:320`
-- **Severity / confidence:** high / medium
+- **Severity / confidence:** high / high
 - **STRIDE:** Information Disclosure, Elevation of Privilege
-- **Detected by:** bandit (rule `B201`)
+- **Detected by:** bandit, semgrep (rule `B201`)
 - **Why:** Debug mode exposes stack traces and the interactive debugger.
 - **Potential impact:** Internal disclosure and potential code execution.
 - **Recommended remediation:** Disable debug in anything reachable by untrusted clients.
@@ -68,6 +68,54 @@
 
   ```python
   app.run(host="127.0.0.1",port=5000,debug=True)
+  ```
+- **Human-review status:** needs-review
+
+### 🟡 `SA-909922` raw-html-format
+
+- **File / line:** `app.py:175`
+- **Severity / confidence:** medium / medium
+- **STRIDE:** Tampering
+- **Detected by:** semgrep (rule `python.flask.security.injection.raw-html-concat.raw-html-format`)
+- **Why:** Untrusted data is written into HTML without escaping.
+- **Potential impact:** Script execution in victims' browsers; session theft.
+- **Recommended remediation:** Rely on Jinja auto-escaping; remove |safe on untrusted values; sanitise HTML.
+- **Evidence:**
+
+  ```python
+  body=f"<h1>{comp['name']}</h1><p>{comp['description']}</p>"
+  ```
+- **Human-review status:** needs-review
+
+### 🟡 `SA-378b06` raw-html-format
+
+- **File / line:** `app.py:224`
+- **Severity / confidence:** medium / medium
+- **STRIDE:** Tampering
+- **Detected by:** semgrep (rule `python.flask.security.injection.raw-html-concat.raw-html-format`)
+- **Why:** Untrusted data is written into HTML without escaping.
+- **Potential impact:** Script execution in victims' browsers; session theft.
+- **Recommended remediation:** Rely on Jinja auto-escaping; remove |safe on untrusted values; sanitise HTML.
+- **Evidence:**
+
+  ```python
+  return page("<h1>Team: "+t["name"]+"</h1><ul>"+"".join(f"<li>{m['username']} — {m['member_role']}</li>" for m in members)+"</ul><a href=/api/team/"+str(team_id)+"/activity>Activity API</a>")
+  ```
+- **Human-review status:** needs-review
+
+### 🟡 `SA-1414ab` raw-html-format
+
+- **File / line:** `app.py:260-261`
+- **Severity / confidence:** medium / medium
+- **STRIDE:** Tampering
+- **Detected by:** semgrep (rule `python.django.security.injection.raw-html-format.raw-html-format`)
+- **Why:** Untrusted data is written into HTML without escaping.
+- **Potential impact:** Script execution in victims' browsers; session theft.
+- **Recommended remediation:** Rely on Jinja auto-escaping; remove |safe on untrusted values; sanitise HTML.
+- **Evidence:**
+
+  ```python
+  return page("<h1>Search</h1><form><input name=q value='"+q+"'><button>Search</button></form><ul>"+
   ```
 - **Human-review status:** needs-review
 

@@ -35,15 +35,38 @@ def _tool_available(name: str) -> bool:
     return bool(mod and importlib.util.find_spec(mod))
 
 
-def _cmd(name: str) -> list[str]:
-    """Prefer the console script on PATH; otherwise run via the current Python.
+def _venv_script(name: str) -> str | None:
+    """The tool's console script installed next to the running Python, if any."""
+    exe = name + (".exe" if os.name == "nt" else "")
+    path = os.path.join(os.path.dirname(sys.executable), exe)
+    return path if os.path.isfile(path) else None
 
-    `python -m <module>` works even when the venv's Scripts dir is not on PATH,
-    which keeps the agent robust both locally and in CI.
+
+def _cmd(name: str) -> list[str]:
+    """Prefer the console script on PATH, then the one in this venv, then
+    `python -m <module>`.
+
+    The venv lookup matters when the venv is not activated: newer Semgrep
+    releases refuse `python -m semgrep` (exit 2, empty output), so the console
+    script is the only form that runs.
     """
     if shutil.which(name):
         return [name]
+    script = _venv_script(name)
+    if script:
+        return [script]
     return [sys.executable, "-m", _MODULES.get(name, name)]
+
+
+def _no_output(name: str, proc) -> ScannerStatus | None:
+    """A scanner that printed no JSON did not run properly, whatever its exit
+    code. Report it as a failure instead of as a clean scan with 0 results."""
+    if (proc.stdout or "").strip():
+        return None
+    err = (proc.stderr or "").strip().splitlines()
+    why = err[-1] if err else "no output"
+    return ScannerStatus(name, ran=True, ok=False,
+                         detail=f"exit code {proc.returncode}, no JSON output: {why}"[:300])
 
 
 def _read_source_line(cwd: str, path: str, line: int) -> str:
@@ -70,7 +93,10 @@ def run_bandit(files: list[str], cwd: str) -> tuple[list[Finding], ScannerStatus
             cwd=cwd, capture_output=True, text=True, timeout=300,
         )
         # Bandit exits 1 when issues are found; JSON is still on stdout.
-        data = json.loads(proc.stdout or "{}")
+        failed = _no_output(name, proc)
+        if failed:
+            return [], failed
+        data = json.loads(proc.stdout)
     except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError) as e:
         return [], ScannerStatus(name, ran=True, ok=False, detail=f"{type(e).__name__}: {e}")
 
@@ -115,7 +141,10 @@ def run_semgrep(files: list[str], cwd: str, config: str | None = None
              "--metrics=off", *files],
             cwd=cwd, capture_output=True, text=True, timeout=600,
         )
-        data = json.loads(proc.stdout or "{}")
+        failed = _no_output(name, proc)
+        if failed:
+            return [], failed
+        data = json.loads(proc.stdout)
     except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError) as e:
         return [], ScannerStatus(name, ran=True, ok=False, detail=f"{type(e).__name__}: {e}")
 
@@ -137,11 +166,19 @@ def run_semgrep(files: list[str], cwd: str, config: str | None = None
             severity=normalise_severity(extra.get("severity")),
             confidence=normalise_confidence(
                 extra.get("metadata", {}).get("confidence", "medium")),
-            evidence=(extra.get("lines", "") or _read_source_line(cwd, path, start)).strip(),
+            # The offending source line from the file itself: without a Semgrep
+            # login, `extra.lines` is only the placeholder "requires login",
+            # which would give unrelated findings the same fingerprint.
+            evidence=(_read_source_line(cwd, path, start)
+                      or _usable_lines(extra.get("lines", ""))).strip(),
         )
         findings.append(f)
     return findings, ScannerStatus(name, ran=True, ok=True,
                                    detail=f"{len(findings)} raw result(s)")
+
+
+def _usable_lines(text: str) -> str:
+    return "" if (text or "").strip().lower() == "requires login" else (text or "")
 
 
 # -------------------------------------------------------------- pip-audit -----
@@ -156,7 +193,10 @@ def run_pip_audit(cwd: str, requirements: str = "requirements.txt"
         args += ["-r", requirements]
     try:
         proc = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=300)
-        data = json.loads(proc.stdout or "{}")
+        failed = _no_output(name, proc)
+        if failed:
+            return [], failed
+        data = json.loads(proc.stdout)
     except (subprocess.TimeoutExpired, json.JSONDecodeError, OSError) as e:
         return [], ScannerStatus(name, ran=True, ok=False, detail=f"{type(e).__name__}: {e}")
 
