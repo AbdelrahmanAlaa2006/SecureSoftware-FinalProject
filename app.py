@@ -2,6 +2,7 @@ import os, sqlite3
 from functools import wraps
 from flask import Flask, g, request, session, redirect, url_for, flash, jsonify, abort, send_file, render_template_string, current_app
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename, safe_join
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "cyberrange-dev-secret-change-me")
@@ -247,8 +248,10 @@ def profile():
 @app.route("/challenge-file/<path:filename>")
 @login_required
 def challenge_file(filename):
-    path=os.path.join(app.config["UPLOAD_FOLDER"],filename)
-    if not os.path.exists(path): abort(404)
+    # F-06: safe_join confines the path to the upload folder and returns None
+    # if the filename tries to escape it (e.g. ../../app.py).
+    path=safe_join(app.config["UPLOAD_FOLDER"],filename)
+    if path is None or not os.path.isfile(path): abort(404)
     return send_file(path,as_attachment=True)
 
 @app.route("/search")
@@ -273,7 +276,14 @@ def new_challenge():
     if request.method=="POST":
         f=request.files.get("file"); filename=None
         if f and f.filename:
-            filename=f.filename
+            # F-07: sanitise the client filename and allow-list extensions so a
+            # user cannot choose the stored path or upload dangerous file types.
+            allowed={"txt","pdf","zip","png","jpg","jpeg","gif","csv","json","bin"}
+            safe=secure_filename(f.filename)
+            ext=safe.rsplit(".",1)[-1].lower() if "." in safe else ""
+            if not safe or ext not in allowed:
+                flash("Unsupported or invalid file name."); return redirect("/manage/new")
+            filename=safe
             f.save(os.path.join(app.config["UPLOAD_FOLDER"],filename))
         db().execute("""INSERT INTO challenges(competition_id,title,category,description,points,flag_hash,hint,file_name,is_published)
           VALUES(1,?,?,?,?,?,?,?,1)""",
