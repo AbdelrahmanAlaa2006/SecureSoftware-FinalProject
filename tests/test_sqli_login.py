@@ -23,3 +23,10 @@ def test_legit_login_still_works(client):
     resp = login(client, "maya", "MayaPass!2026")
     assert resp.status_code in (301, 302)
     assert resp.headers.get("Location", "").endswith("/dashboard")
+
+
+def test_login_injection_cannot_choose_the_account(client):
+    """The identity must be a literal value. Before the fix, this identity
+    rewrote the WHERE clause to select maya, so maya's password logged in."""
+    resp = login(client, "nobody' OR username='maya' -- ", "MayaPass!2026")
+    assert not resp.headers.get("Location", "").endswith("/dashboard")
