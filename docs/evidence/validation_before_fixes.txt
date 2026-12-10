@@ -1,6 +1,6 @@
 
 ======================================================================
-[F-01] SQL injection in /login -> authentication bypass as admin
+[F-01] SQL injection in /login -> injected SQL is executed by the login query
 ======================================================================
   PASS injected identity "admin' -- " parsed by DB (status 200, no SQL error)
   INFO UNION SELECT accepted by /login (status 500)
@@ -10,7 +10,7 @@
 [F-02] SQL injection in /search -> exfiltrate password hashes via UNION
 ======================================================================
   PASS password hashes rendered in /search results via UNION SELECT
-    leaked snippet: scrypt:32768:8:1$OmiWJjNfPlapApqs$5028d3046c03a4266adaa1489d
+    leaked snippet: scrypt:32768:8:1$1C6N2YzcBauQVkwY$49db9b84a00da99ace48cca4bc
 
 ======================================================================
 [F-03] Server-Side Template Injection in /search -> code execution
@@ -21,7 +21,7 @@
 ======================================================================
 [F-04] Mass assignment on /profile -> player escalates to admin
 ======================================================================
-  INFO role changed 'admin' -> 'admin' via self-service /profile
+  PASS role changed 'player' -> 'admin' via self-service /profile
   PASS /manage (admin/author only) now reachable (status 200)
 
 ======================================================================
@@ -36,7 +36,7 @@
     NOTE: UPLOAD_FOLDER join uses raw user filename (app.py line ~250).
 
 ======================================================================
-[F-07] Info disclosure: /api/challenge returns flag_hash and unpublished rows
+[F-09] Info disclosure: /api/challenge returns flag_hash and unpublished rows
 ======================================================================
   PASS API response includes flag_hash field
   PASS API serves an unpublished challenge (is_published=0)

@@ -7,8 +7,9 @@ reproducible script [`evidence/prove_findings.py`](evidence/prove_findings.py)
 Scanners (Bandit, Semgrep, pip-audit) were used only to support the manual work,
 not as the source of truth.
 
-**14 findings total** — 10 manually reviewed core findings (≥8 required) plus 4
-hardening issues. Findings marked ★ go beyond what was covered in class.
+**15 findings total** — 11 manually reviewed core findings (≥8 required) plus 4
+hardening issues. F-15 was found while reviewing the fix PRs, by following up
+the HTML sinks Semgrep reported. Findings marked ★ go beyond what was covered in class.
 
 | ID | Title | Route / function | STRIDE | Severity | Validated |
 |----|-------|------------------|--------|----------|-----------|
@@ -26,6 +27,7 @@ hardening issues. Findings marked ★ go beyond what was covered in class.
 | F-12 | No audit logging | app-wide | R | Low | reasoned |
 | F-13 | No rate limiting on login/submit | `login`, `submit` | D | Medium | reasoned |
 | F-14 | `debug=True` in production run | `__main__` | I / E | High | ✅ |
+| F-15 ★ | Stored template injection via author content | `page` (`dashboard`, `competition`, `manage`) | E / T | High | ✅ |
 
 Severity uses a CVSS-style mindset: *impact × ease of exploitation × privilege required*.
 
@@ -58,7 +60,7 @@ user = db().execute(
 ).fetchone()
 ```
 
-**Evidence:** `prove_findings.py` F-01 — injected `admin' -- ` parses with no SQL error; `UNION SELECT` accepted.
+**Evidence:** `prove_findings.py` F-01 — injected `admin' -- ` is executed by the login query with no SQL error (the password is still checked, so this proves the injection, not a login).
 **Regression test:** `tests/test_security.py::test_login_sqli_blocked`.
 
 ---
@@ -329,10 +331,44 @@ dev default outside debug. Never commit real secrets.
 
 ---
 
+## F-15 ★ — Stored template injection through author-controlled content
+
+- **Affected:** `page()` callers that build the body from database text:
+  `dashboard()` (announcements, competitions), `competition()` (challenge
+  titles/descriptions), `manage()`, `leaderboard()`, `team_detail()`.
+- **STRIDE:** Elevation of Privilege (server-side code execution), Tampering (stored XSS)
+- **Severity:** High — **Attacker:** an author (or anyone who becomes one). **Preconditions:** author role. **Impact:** the author's text is rendered by Jinja as template *source*, so an announcement containing `{{7*7}}` shows `49` to every visitor; the same path reaches server-side code execution (as F-03). Raw HTML in a challenge description also runs as script on `/competition/<id>`. **Assets:** A7, A8, A2.
+
+**Root cause:** the same as F-03. `page()` renders its `body` argument as a
+template, and these routes build `body` by concatenating database values.
+Escaping the HTML (`markupsafe.escape`) does not help: `{{ }}` contains no HTML
+characters, so it survives escaping and is still evaluated.
+
+**Reproduction (local, test client):** as `sara` (author), post an announcement
+with body `{{7*7}}`; `/dashboard` renders `49`. Create a challenge whose
+description is `<b id=zz>x</b>`; `/competition/1` renders the tag unescaped.
+
+**Remediation:** keep every template body a constant and pass database values as
+context variables, so Jinja auto-escapes them and never evaluates them (the
+pattern F-03's fix already uses for `search`).
+
+**Regression tests:** `test_announcement_template_syntax_not_evaluated`,
+`test_competition_page_escapes_challenge_text` (PR #14).
+
+---
+
 ### Notes on scanner correlation
-Bandit flags F-01/F-02/F-03 (string-built SQL, `render_template_string`),
-`debug=True` (F-14), and the weak-secret pattern (F-11). Semgrep's Flask rules
-corroborate SQLi/SSTI/XSS and `send_file` traversal (F-06). pip-audit reported
-no vulnerable dependencies at review time. Scanner output is **supporting
+On the vulnerable baseline (`security_reports/sample-security-review.md`):
+Bandit flags the string-built SQL in `login` and `search` (F-01/F-02, rule B608)
+and `debug=True` (F-14, rule B201). Semgrep (`p/python`) reports the same three
+and adds HTML built by string concatenation in `search`, the competition page
+and the team page (the same pattern as F-08). The agent merges the overlapping
+Bandit/Semgrep results and raises their confidence. pip-audit reports
+known advisories for the pinned `flask`, `werkzeug` and `pytest` versions
+(dependency upgrades, kept separate from the 14 code findings).
+
+The scanners did **not** catch SSTI (F-03), mass assignment (F-04), IDOR (F-05),
+path traversal (F-06), the API leak (F-09), the race (F-10) or the hardcoded
+secret (F-11): those came from manual review. Scanner output is **supporting
 evidence**; every finding above was confirmed by manual review and, where
 marked ✅, by reproduction on the running app.
