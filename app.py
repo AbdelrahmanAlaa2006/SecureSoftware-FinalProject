@@ -97,10 +97,6 @@ footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-siz
  background:radial-gradient(120% 70% at 50% 0%,#1d3d36 0%,#142a25 55%,#0c1c18 100%)}
 .shield-in::before{content:"";position:absolute;inset:0;opacity:.12;background-size:60px 104px;pointer-events:none;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104'%3E%3Cpath d='M0 0V104M60 0V104M0 0L60 34.6M0 34.6L60 69.2M0 69.2L60 103.8M60 0L0 34.6M60 52L0 86.6' fill='none' stroke='%23d4af37' stroke-width='0.8'/%3E%3C/svg%3E")}
-.shield-in::after{content:"";position:absolute;left:0;right:0;top:-30%;height:30%;pointer-events:none;
- background:linear-gradient(180deg,transparent,rgba(159,208,199,.10),transparent);animation:crscan 5s linear infinite}
-@keyframes crscan{to{top:110%}}
-@media (prefers-reduced-motion:reduce){.shield-in::after{display:none}}
 .shield-in>*:not(.tip){position:relative}
 .auth .logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:22px;color:#fff}
 .auth .logo b{color:var(--gold-b)}
