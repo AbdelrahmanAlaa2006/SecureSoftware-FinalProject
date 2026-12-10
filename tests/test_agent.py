@@ -78,3 +78,46 @@ def test_report_builds_markdown_and_json():
     assert "Human review required" in md
     assert "Not fully scanned" in md  # graceful-failure note for semgrep
     assert js["summary"]["actionable_in_scope"] == 1
+
+
+def test_scanner_with_no_output_is_reported_as_failed(monkeypatch):
+    """A scanner that exits without printing JSON must not look like a clean scan."""
+    import subprocess
+    from security_agent import scanners
+
+    class Done:
+        returncode = 2
+        stdout = ""
+        stderr = "something went wrong"
+
+    monkeypatch.setattr(scanners, "_tool_available", lambda name: True)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: Done())
+    for findings, status in (scanners.run_bandit(["app.py"], "."),
+                             scanners.run_semgrep(["app.py"], "."),
+                             scanners.run_pip_audit(".")):
+        assert findings == []
+        assert status.ran and not status.ok
+        assert "no JSON output" in status.detail
+
+
+def test_semgrep_evidence_is_the_source_line(monkeypatch, tmp_path):
+    """Semgrep without a login prints "requires login" instead of the code line;
+    the finding must carry the real line so its fingerprint stays unique."""
+    import json, subprocess
+    from security_agent import scanners
+
+    (tmp_path / "app.py").write_text("x = 1\nsql = 'SELECT ' + q\n", encoding="utf-8")
+    out = {"results": [{"check_id": "r", "path": "app.py", "start": {"line": 2},
+                        "end": {"line": 2}, "extra": {"lines": "requires login",
+                                                      "severity": "ERROR"}}]}
+
+    class Done:
+        returncode = 0
+        stdout = json.dumps(out)
+        stderr = ""
+
+    monkeypatch.setattr(scanners, "_tool_available", lambda name: True)
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: Done())
+    findings, status = scanners.run_semgrep(["app.py"], str(tmp_path))
+    assert status.ok and len(findings) == 1
+    assert findings[0].evidence == "sql = 'SELECT ' + q"

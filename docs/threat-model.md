@@ -105,6 +105,7 @@ flowchart LR
 | Challenge API | — | — | — | F-09 flag_hash + unpublished leak | — | — |
 | Submit/scoring | — | F-10 race → double score | — | — | — | — |
 | App config | F-11 hardcoded SECRET_KEY | — | — | F-14 debug=True (debugger/RCE) | — | — |
+| Page rendering (author content) | — | F-15 stored XSS | — | — | — | F-15 template injection |
 
 Full details, reproduction and remediation are in [`findings.md`](findings.md).
 
