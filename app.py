@@ -20,13 +20,14 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 security_log = logging.getLogger("cyberrange.security")
 
 # F-13: lightweight per-IP rate limiting on sensitive POST endpoints. Keeps a
-# sliding window of recent timestamps in memory. Disabled under TESTING.
+# sliding window of recent timestamps in memory. Off under TESTING unless a
+# test turns it on with RATE_LIMIT=True.
 _RATE = defaultdict(list)
 RATE_RULES = {"login": (10, 60), "submit": (20, 60)}  # endpoint: (max_calls, seconds)
 
 @app.before_request
 def _rate_limit():
-    if app.config.get("TESTING"): return
+    if not app.config.get("RATE_LIMIT", not app.config.get("TESTING")): return
     if request.method != "POST": return
     rule = RATE_RULES.get(request.endpoint or "")
     if not rule: return
@@ -43,6 +44,23 @@ def _rate_limit():
 def _log_forbidden(e):
     security_log.warning("403 forbidden: user=%s path=%s", session.get("user_id"), request.path)
     return ("Forbidden", 403)
+
+# F-12: an audit line for every security-relevant action: sign-ins (with the
+# outcome), flag submissions, team joins, profile changes and content changes.
+# Passwords are never logged; %r keeps user text on one line (no log forging).
+_AUDITED = {"login", "submit", "join_team", "profile", "new_challenge", "announcement"}
+
+@app.after_request
+def _audit(resp):
+    if request.method == "POST" and request.endpoint in _AUDITED:
+        if request.endpoint == "login":
+            ok = resp.status_code in (301, 302) and resp.headers.get("Location", "").endswith("/dashboard")
+            security_log.info("login %s: identity=%r ip=%s", "ok" if ok else "failed",
+                              request.form.get("identity", "")[:80], request.remote_addr)
+        else:
+            security_log.info("%s: user=%s status=%s path=%s", request.endpoint,
+                              session.get("user_id"), resp.status_code, request.path)
+    return resp
 
 LAYOUT = """
 <!doctype html><html><head><title>CyberRange CTF</title>
