@@ -13,7 +13,7 @@ CI, and an AI-assisted **Security Review Agent**.
 
 | Path | What |
 |------|------|
-| `app.py` | The CyberRange Flask application (being hardened). |
+| `app.py` | The CyberRange Flask application, with the fixes merged. |
 | `docs/threat-model.md` | Assets, entry points, trust boundaries, Level 1 DFD, STRIDE table. |
 | `docs/findings.md` | 15 findings with reproduction, STRIDE, severity, remediation, regression refs. |
 | `docs/evidence/` | `prove_findings.py` PoC + captured before-fix validation output. |
@@ -51,9 +51,14 @@ pytest -q          # smoke + all regression tests for the fixed findings
 
 ## Validating findings (reproducible evidence)
 
+The fixes are merged into `main`, so reproduce the findings against the original
+app. Delete `instance/cyberrange.sqlite` first so the demo data is fresh.
+
 ```bash
+git checkout 47611e8 -- app.py                  # original app, before the fixes
 python app.py                                   # terminal 1
 python docs/evidence/prove_findings.py          # terminal 2 — prints PASS per reproduced issue
+git checkout main -- app.py                     # back to the fixed app
 ```
 
 ## Security review agent
@@ -80,6 +85,6 @@ human-in-the-loop**: it never modifies, commits, or merges code.
 ## Fix workflow (branches → issues → PRs)
 
 Each finding (or group) is fixed on a dedicated branch with a GitHub Issue, a
-Pull Request that closes it, and regression tests. A PR is merged only after a
-team member has reviewed it.
+Pull Request that closes it, and regression tests. Every fix PR was
+reviewed and approved by a team member.
 See the repository's Issues and Pull Requests for the full history.
