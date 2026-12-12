@@ -15,7 +15,7 @@ CI, and an AI-assisted **Security Review Agent**.
 |------|------|
 | `app.py` | The CyberRange Flask application (being hardened). |
 | `docs/threat-model.md` | Assets, entry points, trust boundaries, Level 1 DFD, STRIDE table. |
-| `docs/findings.md` | 14 findings with reproduction, STRIDE, severity, remediation, regression refs. |
+| `docs/findings.md` | 15 findings with reproduction, STRIDE, severity, remediation, regression refs. |
 | `docs/evidence/` | `prove_findings.py` PoC + captured before-fix validation output. |
 | `docs/ms-tmt/` | Microsoft Threat Modeling Tool model + review notes. |
 | `tests/` | Smoke test + one regression test file per fixed finding. |
@@ -79,6 +79,7 @@ human-in-the-loop**: it never modifies, commits, or merges code.
 
 ## Fix workflow (branches → issues → PRs)
 
-Each finding (or group) was fixed on a dedicated branch with a GitHub Issue, a
-Pull Request, review comments, and regression tests, then merged after review.
+Each finding (or group) is fixed on a dedicated branch with a GitHub Issue, a
+Pull Request that closes it, and regression tests. A PR is merged only after a
+team member has reviewed it.
 See the repository's Issues and Pull Requests for the full history.
